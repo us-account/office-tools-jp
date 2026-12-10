@@ -14,8 +14,8 @@ window.UsToolProducts = (function () {
       el.innerHTML = '<div class="next-box"><strong>' + esc(heading || "次はこれが役に立つかもしれません") + '</strong>（Us.Toolの商品）<ul>' +
         items.map(function (p) {
           var url = p.url + (p.url.indexOf("?") < 0 ? "?" : "&") + utm;
-          return '<li><a data-k="' + esc(tool + "_" + p.k) + '" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(p.title) + "</a>（" + esc(p.where) + "）— " + esc(p.for) + "</li>";
-        }).join("") + '</ul><a data-k="' + esc(tool + "_list") + '" href="' + base() + 'products/">ほかの商品も見る</a></div>';
+          return '<li><a data-k="' + esc("p_" + p.k + "__gh_" + tool) + '" href="' + esc(url) + '" target="_blank" rel="noopener">' + esc(p.title) + "</a>（" + esc(p.where) + "）— " + esc(p.for) + "</li>";
+        }).join("") + '</ul><a data-k="' + esc("p_list__gh_" + tool) + '" href="https://ustoolstudio.com/tools/products/?' + utm + '" target="_blank" rel="noopener">Us.Toolの商品一覧</a></div>';
     });
   }
   return { load: load, render: render };

@@ -1,17 +1,144 @@
 {
-  "note": "Us.Tool の有料物・依頼の一覧。各道具は tags が合う物を結果の下に1〜2個出す。キー k はクリック計測用（英小文字・数字・_、40字まで）。",
-  "products": [
-    {"k": "zenn_vba_gas", "title": "Excelマクロ（VBA）をGoogleスプレッドシート（GAS）に移す実務ガイド", "where": "Zenn の本・500円", "url": "https://zenn.dev/us_tool/books/vba-to-gas-guide", "for": "マクロをGASに自分で書き換える", "tags": ["vba", "gas", "migration"]},
-    {"k": "cn_fix", "title": "GAS・Excelマクロを修正します", "where": "ココナラ・依頼", "url": "https://coconala.com/services/4463980", "for": "動かない・移せない所を直してほしい", "tags": ["vba", "gas", "migration", "fix"]},
-    {"k": "cn_diag", "title": "Excel・GASの自動化を診断します", "where": "ココナラ・依頼", "url": "https://coconala.com/services/4461891", "for": "どこを自動化できるか見てほしい", "tags": ["vba", "gas", "excel", "automation"]},
-    {"k": "cn_monthly", "title": "Excel・GASを月額で見守り小さな直しをします", "where": "ココナラ・月額", "url": "https://coconala.com/services/4545755", "for": "移したあとも小さな直しを頼みたい", "tags": ["vba", "gas", "excel", "fix"]},
-    {"k": "cn_formula", "title": "Excelの数式エラー1か所を直します", "where": "ココナラ・依頼", "url": "https://coconala.com/services/4478748", "for": "数式のエラーを1か所だけ直したい", "tags": ["excel", "fix"]},
-    {"k": "cn_form", "title": "GASでGoogleフォームを自動集計・通知します", "where": "ココナラ・依頼", "url": "https://coconala.com/services/4463984", "for": "フォームの回答を自動で集計・通知したい", "tags": ["gas", "form"]},
-    {"k": "cn_csvdiff", "title": "ExcelとCSVの差分を自動で洗い出します", "where": "ココナラ・依頼", "url": "https://coconala.com/services/4462066", "for": "2つの表の違いを毎回探している", "tags": ["excel", "csv"]},
-    {"k": "cm_invoice_tax", "title": "税率ごとの消費税を自動で計算する請求書（Excel・関数だけ）", "where": "ココナラ コンテンツマーケット", "url": "https://coconala.com/contents_market/pictures/cmvuzo9dr02c9980i8tbvm7ay", "for": "インボイス対応の請求書をExcelで作りたい", "tags": ["invoice", "excel"]},
-    {"k": "cm_sales_sum", "title": "売上を貼るだけで「取引先×月」の集計表ができるExcel", "where": "ココナラ コンテンツマーケット", "url": "https://coconala.com/contents_market/pictures/cmvv05jh602md6w0i35oruenn", "for": "売上を取引先別・月別に集計したい", "tags": ["excel", "csv", "sales"]},
-    {"k": "booth_gas_invoice", "title": "請求書テンプレート（GAS）", "where": "BOOTH", "url": "https://smallapplab.booth.pm/items/9036314", "for": "スプレッドシートの一覧から請求書を作りたい", "tags": ["gas", "invoice"]},
-    {"k": "booth_gmail_draft", "title": "Gmail下書きテンプレート（GAS）", "where": "BOOTH", "url": "https://smallapplab.booth.pm/items/9036341", "for": "同じ形のメールを何通も下書きしたい", "tags": ["gas", "mail"]},
-    {"k": "booth_tenki_free", "title": "Excel 転記チェック表（無料）", "where": "BOOTH・無料", "url": "https://smallapplab.booth.pm/items/9038802", "for": "転記ミスを減らしたい", "tags": ["excel"]}
-  ]
+ "note": "Us.Tool の有料物・依頼。キー k は無料Webツール担当（ustoolstudio.com/tools/products/）と同じ。クリックは p_<k>__gh_<道具名> で数える。",
+ "products": [
+  {
+   "k": "zenn_vba_gas",
+   "title": "Excelマクロ（VBA）をGoogleスプレッドシート（GAS）に移す実務ガイド",
+   "where": "Zenn の本・500円",
+   "url": "https://zenn.dev/us_tool/books/vba-to-gas-guide",
+   "for": "マクロをGASに自分で書き換える",
+   "tags": [
+    "vba",
+    "gas",
+    "migration"
+   ]
+  },
+  {
+   "k": "cn_4463980",
+   "title": "GAS・Excelマクロを修正します",
+   "where": "ココナラ・依頼",
+   "url": "https://coconala.com/services/4463980",
+   "for": "動かない・移せない所を直してほしい",
+   "tags": [
+    "vba",
+    "gas",
+    "migration",
+    "fix"
+   ]
+  },
+  {
+   "k": "cn_4461891",
+   "title": "Excel・GASの自動化を診断します",
+   "where": "ココナラ・依頼",
+   "url": "https://coconala.com/services/4461891",
+   "for": "どこを自動化できるか見てほしい",
+   "tags": [
+    "vba",
+    "gas",
+    "excel",
+    "automation"
+   ]
+  },
+  {
+   "k": "cn_4545755",
+   "title": "Excel・GASを月額で見守り小さな直しをします",
+   "where": "ココナラ・月額",
+   "url": "https://coconala.com/services/4545755",
+   "for": "移したあとも小さな直しを頼みたい",
+   "tags": [
+    "vba",
+    "gas",
+    "excel",
+    "fix"
+   ]
+  },
+  {
+   "k": "cn_4478748",
+   "title": "Excelの数式エラー1か所を直します",
+   "where": "ココナラ・依頼",
+   "url": "https://coconala.com/services/4478748",
+   "for": "数式のエラーを1か所だけ直したい",
+   "tags": [
+    "excel",
+    "fix"
+   ]
+  },
+  {
+   "k": "cn_4463984",
+   "title": "GASでGoogleフォームを自動集計・通知します",
+   "where": "ココナラ・依頼",
+   "url": "https://coconala.com/services/4463984",
+   "for": "フォームの回答を自動で集計・通知したい",
+   "tags": [
+    "gas",
+    "form"
+   ]
+  },
+  {
+   "k": "cn_4462066",
+   "title": "ExcelとCSVの差分を自動で洗い出します",
+   "where": "ココナラ・依頼",
+   "url": "https://coconala.com/services/4462066",
+   "for": "2つの表の違いを毎回探している",
+   "tags": [
+    "excel",
+    "csv"
+   ]
+  },
+  {
+   "k": "cm_invoice",
+   "title": "税率ごとの消費税を自動で計算する請求書（Excel・関数だけ）",
+   "where": "ココナラ コンテンツマーケット",
+   "url": "https://coconala.com/contents_market/pictures/cmvuzo9dr02c9980i8tbvm7ay",
+   "for": "インボイス対応の請求書をExcelで作りたい",
+   "tags": [
+    "invoice",
+    "excel"
+   ]
+  },
+  {
+   "k": "cm_sales",
+   "title": "売上を貼るだけで「取引先×月」の集計表ができるExcel",
+   "where": "ココナラ コンテンツマーケット",
+   "url": "https://coconala.com/contents_market/pictures/cmvv05jh602md6w0i35oruenn",
+   "for": "売上を取引先別・月別に集計したい",
+   "tags": [
+    "excel",
+    "csv",
+    "sales"
+   ]
+  },
+  {
+   "k": "booth_invoice",
+   "title": "請求書テンプレート（GAS）",
+   "where": "BOOTH",
+   "url": "https://smallapplab.booth.pm/items/9036314",
+   "for": "スプレッドシートの一覧から請求書を作りたい",
+   "tags": [
+    "gas",
+    "invoice"
+   ]
+  },
+  {
+   "k": "booth_gmail",
+   "title": "Gmail下書きテンプレート（GAS）",
+   "where": "BOOTH",
+   "url": "https://smallapplab.booth.pm/items/9036341",
+   "for": "同じ形のメールを何通も下書きしたい",
+   "tags": [
+    "gas",
+    "mail"
+   ]
+  },
+  {
+   "k": "booth_tenki",
+   "title": "Excel 転記チェック表（無料）",
+   "where": "BOOTH・無料",
+   "url": "https://smallapplab.booth.pm/items/9038802",
+   "for": "転記ミスを減らしたい",
+   "tags": [
+    "excel"
+   ]
+  }
+ ]
 }
