@@ -139,6 +139,26 @@
    "tags": [
     "excel"
    ]
+  },
+  {
+   "k": "life_yukimichi",
+   "title": "ゆきみち（はじめてのスキー旅行プランナー）",
+   "where": "無料サイト",
+   "url": "https://yukimichi.ustoolstudio.com/",
+   "for": "冬にスキー・スノボ旅行を考えている",
+   "tags": [
+    "life"
+   ]
+  },
+  {
+   "k": "life_tsuide",
+   "title": "ついで用事（外出のついでの用事を整理するアプリ）",
+   "where": "無料アプリ",
+   "url": "https://tsuide.ustoolstudio.com/",
+   "for": "買い物や用事をついでに片づけたい",
+   "tags": [
+    "life"
+   ]
   }
  ]
 }
