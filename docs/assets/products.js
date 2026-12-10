@@ -2,8 +2,8 @@
 // 使い方: <div id="next" data-tool="vba2gas" data-tags="migration,fix" data-max="2"></div>
 window.UsToolProducts = (function () {
   var cache = null;
-  function base() { return document.querySelector('script[src$="assets/products.js"]').src.replace(/assets\/products\.js.*$/, ""); }
-  function load() { return cache || (cache = fetch(base() + "products.json").then(function (r) { return r.json(); })); }
+  function base() { return document.querySelector('script[src*="assets/products.js"]').src.replace(/assets\/products\.js.*$/, ""); }
+  function load() { return cache || (cache = fetch(base() + "products.json?d=" + new Date().toISOString().slice(0, 10)).then(function (r) { return r.json(); })); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   // 業務以外（趣味・生活）の物を1つだけ、表示のたびに入れ替えて出す（会長 12/11）。
   function life(d, tool, utm) {
