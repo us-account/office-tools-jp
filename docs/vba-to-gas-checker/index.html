@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VBA→GAS 移行チェッカー（無料・ブラウザだけで動く）｜Us.Tool</title>
+<meta name="description" content="ExcelマクロのVBAを貼るだけで、Googleスプレッドシート（GAS）に移せない箇所・手間がかかる箇所を行番号つきで一覧にします。コードは外に送られません。">
+<meta property="og:title" content="VBA→GAS 移行チェッカー（無料）">
+<meta property="og:description" content="Excelマクロを貼るだけで、GASに移せない箇所・手間がかかる箇所を一覧に。ブラウザの中だけで動きます。">
+<style>
+  :root { --ng:#b42318; --hard:#b54708; --easy:#067647; --line:#d0d5dd; --ink:#101828; --sub:#475467; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; color: var(--ink); margin: 0; line-height: 1.7; background: #f9fafb; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .lead { color: var(--sub); margin: 0 0 20px; }
+  textarea { width: 100%; height: 240px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 10px 0 18px; }
+  button { background: #1d4ed8; color: #fff; border: 0; padding: 10px 20px; border-radius: 8px; font-size: 1rem; cursor: pointer; }
+  button.sub { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  .summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 16px 0; }
+  .tile { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 10px 14px; }
+  .tile b { font-size: 1.6rem; display: block; }
+  .ng b { color: var(--ng); } .hard b { color: var(--hard); } .easy b { color: var(--easy); }
+  .verdict { background: #fff; border-left: 4px solid #1d4ed8; padding: 10px 14px; margin: 10px 0 20px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; vertical-align: top; text-align: left; }
+  th { background: #f2f4f7; }
+  td.mark { font-weight: bold; text-align: center; width: 3em; }
+  .m-ng { color: var(--ng); } .m-hard { color: var(--hard); } .m-easy { color: var(--easy); }
+  .cta { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 28px; }
+  .note { color: var(--sub); font-size: .9rem; }
+  a { color: #1d4ed8; }
+</style>
+</head>
+<body>
+<main>
+  <h1>VBA→GAS 移行チェッカー</h1>
+  <p class="lead">Excelマクロ（VBA）を貼るか、エクスポートしたファイル（.bas / .cls / .frm）を選ぶと、Googleスプレッドシート（GAS）に移すときに<strong>移せない箇所・手間がかかる箇所</strong>を行番号つきで一覧にします。<br>
+  コードはこのページの中だけで調べ、どこにも送りません。</p>
+
+  <textarea id="code" placeholder="ここにVBAのコードを貼り付けます（Sub 〜 End Sub）"></textarea>
+  <div class="row">
+    <button id="run">調べる</button>
+    <label class="sub">またはファイルを選ぶ: <input type="file" id="files" multiple accept=".bas,.cls,.frm,.txt,.vba"></label>
+    <button class="sub" id="sample">見本を入れる</button>
+  </div>
+
+  <div id="result"></div>
+
+  <div class="cta">
+    <strong>このあと書き換えるときに</strong>
+    <ul>
+      <li>書き換えの対応表・6分の壁の分け方・つまずき20例・社内マクロをまとめて移す手順書：<a href="https://zenn.dev/us_tool/books/vba-to-gas-guide?utm_source=github&amp;utm_medium=tool&amp;utm_campaign=vba2gas_checker">Zennの本（500円）</a></li>
+      <li>GASの請求書テンプレート：<a href="https://smallapplab.booth.pm/items/9036314?utm_source=github&amp;utm_medium=tool&amp;utm_campaign=vba2gas_checker">BOOTH</a></li>
+      <li>書き換えを頼みたい・見てほしい：<a href="https://coconala.com/services/4461891">Excel・GASの自動化を診断します（ココナラ）</a> ／ <a href="https://coconala.com/services/4463980">GAS・Excelマクロを修正します（ココナラ）</a></li>
+    </ul>
+    <p class="note">ソースコード：<a href="https://github.com/us-account/office-tools-jp">GitHub</a>（MITライセンス）。結果は書き方からの目安です。実際に動くかは書き換えたあとに試して確かめてください。作成：Us.Tool</p>
+  </div>
+</main>
+<script>
+const SAMPLE = `Sub 月次集計()
+    Application.ScreenUpdating = False
+    On Error Resume Next
+    Dim dict As Object
+    Set dict = CreateObject("Scripting.Dictionary")
+    lastRow = Cells(Rows.Count, 1).End(xlUp).Row
+    ActiveSheet.ExportAsFixedFormat Type:=xlTypePDF, Filename:="C:\\work\\集計.pdf"
+    Set ol = CreateObject("Outlook.Application")
+    MsgBox "完了しました"
+End Sub`;
+const MARK = { ng: "✕", hard: "△", easy: "○" };
+const ORDER = ["ng", "hard", "easy"];
+let RULES = null;
+
+async function loadRules() {
+  const res = await fetch("rules.json");
+  RULES = await res.json();
+  RULES.rules.forEach(r => r.re = new RegExp(r.pattern, "im"));
+}
+function stripComment(line) {
+  if (/^\s*Rem\b/i.test(line)) return "";
+  let inStr = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (ch === '"') inStr = !inStr;
+    else if (ch === "'" && !inStr) return line.slice(0, i);
+  }
+  return line;
+}
+function check(text) {
+  const hits = {};
+  text.split(/\r?\n/).forEach((line, idx) => {
+    const code = stripComment(line);
+    if (!code.trim()) return;
+    for (const r of RULES.rules) if (r.re.test(code)) (hits[r.id] ||= []).push(idx + 1);
+  });
+  for (const r of RULES.rules) if (hits[r.id] && hits[r.id].length < (r.min_count || 1)) delete hits[r.id];
+  return hits;
+}
+function verdict(t) {
+  if (t.ng) return "移せない箇所があります。移す前に、その部分の業務のやり方を見直すかを先に決めてください。";
+  if (t.hard >= 3) return "移せますが手間のかかる箇所が多めです。書き換えの時間を多めに見てください。";
+  if (t.hard) return "移せます。手間のかかる箇所だけ先に書き換え方を決めておくと進めやすいです。";
+  return "そのまま書き換えやすいマクロです。";
+}
+const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+function render(results) {
+  const byId = Object.fromEntries(RULES.rules.map(r => [r.id, r]));
+  const total = { ng: 0, hard: 0, easy: 0 };
+  Object.values(results).forEach(h => Object.keys(h).forEach(id => total[byId[id].level]++));
+  const bookUrl = RULES.book + "?utm_source=github&utm_medium=tool&utm_campaign=vba2gas_checker";
+  let html = `<div class="summary">
+    <div class="tile ng"><b>${total.ng}</b>✕ ${RULES.levels.ng}</div>
+    <div class="tile hard"><b>${total.hard}</b>△ ${RULES.levels.hard}</div>
+    <div class="tile easy"><b>${total.easy}</b>○ ${RULES.levels.easy}</div></div>
+    <div class="verdict">${verdict(total)}</div>`;
+  for (const [name, hits] of Object.entries(results)) {
+    html += `<h3>${esc(name)}</h3>`;
+    if (!Object.keys(hits).length) { html += "<p>気になる書き方は見つかりませんでした。</p>"; continue; }
+    html += "<table><tr><th>判定</th><th>内容</th><th>行</th><th>GASでの書き換え方</th></tr>";
+    for (const lv of ORDER) for (const [id, lines] of Object.entries(hits)) {
+      const r = byId[id]; if (r.level !== lv) continue;
+      const shown = lines.slice(0, 8).join(", ") + (lines.length > 8 ? " …" : "");
+      const ch = `${RULES.book}/viewer/${r.chapter}?utm_source=github&utm_medium=tool&utm_campaign=vba2gas_checker`;
+      html += `<tr><td class="mark m-${lv}">${MARK[lv]}</td><td>${esc(r.title)}</td><td>${shown}</td><td>${esc(r.hint)} <a href="${ch}">詳しく</a></td></tr>`;
+    }
+    html += "</table>";
+  }
+  html += `<p class="note">書き換え方の詳しい手順は <a href="${bookUrl}">本</a> の各章にあります（有料部分を含みます）。</p>`;
+  document.getElementById("result").innerHTML = html;
+}
+function decode(buf) {
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); }
+  catch { return new TextDecoder("shift_jis").decode(buf); }
+}
+document.getElementById("run").onclick = async () => {
+  if (!RULES) await loadRules();
+  const text = document.getElementById("code").value;
+  if (!text.trim()) { document.getElementById("result").innerHTML = "<p>コードを貼るか、ファイルを選んでください。</p>"; return; }
+  render({ "貼り付けたコード": check(text) });
+};
+document.getElementById("files").onchange = async e => {
+  if (!RULES) await loadRules();
+  const results = {};
+  for (const f of e.target.files) results[f.name] = check(decode(await f.arrayBuffer()));
+  render(results);
+};
+document.getElementById("sample").onclick = () => { document.getElementById("code").value = SAMPLE; };
+loadRules();
+</script>
+</body>
+</html>

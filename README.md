@@ -1,0 +1,20 @@
+# office-tools-jp — 小さな業務ツール集
+
+Excel・Googleスプレッドシート・GASまわりの「ちょっと面倒」を片づける、小さな無料ツールを置いています。
+どれもインストール不要か、Python の標準ライブラリだけで動きます。
+
+| ツール | できること | すぐ使う |
+|---|---|---|
+| [VBA→GAS 移行チェッカー](vba-to-gas-checker/) | Excelマクロ（VBA）を、Googleスプレッドシート（GAS）に移せない箇所・手間がかかる箇所を行番号つきで一覧にします | [ブラウザで使う](https://us-account.github.io/office-tools-jp/vba-to-gas-checker/) |
+
+ツールは少しずつ増やしています。Star を付けておくと追加に気づけます。
+
+## 関連する有料・無料のもの
+
+- [Excelマクロ（VBA）をGoogleスプレッドシート（GAS）に移す実務ガイド（Zenn・500円）](https://zenn.dev/us_tool/books/vba-to-gas-guide?utm_source=github&utm_medium=readme&utm_campaign=office-tools-jp)
+- [GAS 請求書テンプレート（BOOTH）](https://smallapplab.booth.pm/items/9036314?utm_source=github&utm_medium=readme&utm_campaign=office-tools-jp) ／ [Gmail下書きテンプレート（BOOTH）](https://smallapplab.booth.pm/items/9036341?utm_source=github&utm_medium=readme&utm_campaign=office-tools-jp) ／ [Excel 転記チェック表（BOOTH・無料）](https://smallapplab.booth.pm/items/9038802?utm_source=github&utm_medium=readme&utm_campaign=office-tools-jp)
+- 自分のマクロを見てほしい・直してほしい: [Excel・GASの自動化を診断します](https://coconala.com/services/4461891) ／ [GAS・Excelマクロを修正します](https://coconala.com/services/4463980)（ココナラ）
+
+## ライセンス
+
+MIT。業務で自由に使って構いません。作成: Us.Tool

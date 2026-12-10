@@ -1,0 +1,40 @@
+{
+  "version": "0.1.0",
+  "book": "https://zenn.dev/us_tool/books/vba-to-gas-guide",
+  "levels": {
+    "ng": "移せない・作り直し",
+    "hard": "移せるが手間がかかる",
+    "easy": "そのまま書き換えやすい"
+  },
+  "rules": [
+    {"id": "winapi", "level": "ng", "pattern": "\\bDeclare\\s+(PtrSafe\\s+)?(Function|Sub)\\b", "title": "WindowsのAPIを呼んでいる（Declare）", "hint": "GASはGoogleのサーバーで動くのでPCのAPIは呼べません。何のために呼んでいるかを確かめ、処理ごと見直します。", "chapter": "differences"},
+    {"id": "outlook", "level": "ng", "pattern": "Outlook\\.Application|\\bMailItem\\b|olMailItem", "title": "Outlookを操作している", "hint": "Gmail（GmailApp.sendEmail / MailApp）に置き換えます。Outlookそのものの操作は移せません。", "chapter": "mail"},
+    {"id": "office-apps", "level": "ng", "pattern": "(Word|PowerPoint|Access)\\.Application|InternetExplorer\\.Application", "title": "Word・PowerPoint・Access・IEを操作している", "hint": "他のソフトの操作はGASから行えません。Googleドキュメント・スライド（DocumentApp / SlidesApp）に置き換えるか、業務のやり方を見直します。", "chapter": "differences"},
+    {"id": "shell", "level": "ng", "pattern": "\\bShell\\s*\\(|\\bSendKeys\\b|\\bAppActivate\\b|WScript\\.Shell", "title": "外部プログラムの起動・キー送信（Shell / SendKeys）", "hint": "PCの操作はGASではできません。外部のサービスならAPI（UrlFetchApp）で代わりがないか探します。", "chapter": "differences"},
+    {"id": "local-file", "level": "ng", "pattern": "Scripting\\.FileSystemObject|\\bDir\\s*\\(|\\bKill\\s+|\\bMkDir\\b|\\bChDir\\b|\\bFileCopy\\b|\\bOpen\\s+.+\\s+For\\s+(Input|Output|Append|Binary|Random)\\b|[A-Za-z]:\\\\|\\\\\\\\[A-Za-z0-9]", "title": "PCや共有フォルダーのファイルを直接扱っている", "hint": "GASが触れるのはGoogleドライブです。ファイルの置き場所をドライブに移し、DriveApp で読み書きします。", "chapter": "files"},
+    {"id": "print", "level": "ng", "pattern": "\\.PrintOut\\b|\\.PrintPreview\\b|ActivePrinter", "title": "プリンターに直接印刷している", "hint": "GASから印刷はできません。PDFを作って渡す形に変えます。", "chapter": "pdf"},
+    {"id": "file-dialog", "level": "ng", "pattern": "GetOpenFilename|GetSaveAsFilename|FileDialog", "title": "PCのファイル選択画面を出している", "hint": "PCのファイルを選ぶ画面は出せません。ドライブのフォルダーに置いてもらうか、HTMLのアップロード画面を作ります。", "chapter": "files"},
+    {"id": "before-close", "level": "ng", "pattern": "Workbook_BeforeClose|Workbook_BeforeSave|Workbook_BeforePrint", "title": "閉じる前・保存前・印刷前のイベント", "hint": "スプレッドシートには「閉じる前」「保存前」のイベントがありません。定時のトリガーや変更時の処理で代わりを考えます。", "chapter": "events"},
+    {"id": "userform", "level": "hard", "pattern": "\\bUserForm\\w*|\\.Show\\b|^VERSION\\s+5\\.00|^Begin\\s+\\{", "title": "ユーザーフォームを使っている", "hint": "HTMLでダイアログやサイドバーを作り直します（HtmlService）。", "chapter": "messages-input"},
+    {"id": "ontime", "level": "hard", "pattern": "Application\\.OnTime", "title": "定時実行（Application.OnTime）", "hint": "時間主導型トリガーに置き換えます。Excelを開いていなくても動くようになります。", "chapter": "scheduled"},
+    {"id": "events", "level": "hard", "pattern": "Worksheet_(Change|SelectionChange|Activate|Calculate)|Workbook_(Open|SheetChange|Activate)", "title": "イベント（開いた時・変更時など）", "hint": "onOpen(e) / onEdit(e) に置き換えます。選択の変更（SelectionChange）は onSelectionChange で一部だけ代われます。", "chapter": "events"},
+    {"id": "pdf", "level": "hard", "pattern": "ExportAsFixedFormat", "title": "PDFを書き出している", "hint": "スプレッドシートの書き出しURL（範囲・向き・余白を指定）か getAs(MimeType.PDF) で作ります。", "chapter": "pdf"},
+    {"id": "http", "level": "hard", "pattern": "MSXML2\\.|WinHttp|XMLHTTP|ServerXMLHTTP", "title": "Webにアクセスしている（XMLHTTP）", "hint": "UrlFetchApp.fetch に置き換えます。社内のサーバーなどGoogleから届かない先には使えません。", "chapter": "files"},
+    {"id": "adodb", "level": "hard", "pattern": "ADODB\\.", "title": "データベースに接続している（ADODB）", "hint": "JDBCサービスで一部のデータベースには接続できますが、社内のAccessや社内サーバーには届きません。", "chapter": "differences"},
+    {"id": "on-error-resume", "level": "hard", "pattern": "On\\s+Error\\s+Resume\\s+Next", "title": "エラーを無視して進めている（On Error Resume Next）", "hint": "GASには同じ仕組みがありません。どの行のエラーを無視したいのかを確かめ、その部分だけ try { } catch (e) { } で囲みます。", "chapter": "errors"},
+    {"id": "goto", "level": "hard", "pattern": "\\bGoTo\\s+(?!0\\b)\\w+|\\bGoSub\\b", "title": "GoTo・GoSubで飛んでいる", "hint": "JavaScriptにGoToはありません。関数に分けるか、break / continue / return で書き直します。", "chapter": "control-arrays"},
+    {"id": "charts-shapes", "level": "hard", "pattern": "ChartObjects|\\.Charts\\b|\\.Shapes\\b|AddChart|\\.Chart\\.", "title": "グラフ・図形を操作している", "hint": "グラフは EmbeddedChartBuilder で作り直せますが、設定できる項目が違います。図形はほぼ操作できません。", "chapter": "differences"},
+    {"id": "pivot", "level": "hard", "pattern": "PivotTable|PivotCache", "title": "ピボットテーブルを操作している", "hint": "PivotTable クラスで作れますが書き方がまったく違います。QUERY関数で代わりになることも多いです。", "chapter": "differences"},
+    {"id": "other-workbook", "level": "hard", "pattern": "Workbooks\\.(Open|Add)|\\.SaveAs\\b|\\.SaveCopyAs\\b", "title": "別のブックを開く・保存する", "hint": "SpreadsheetApp.openById / create で扱います。ファイル名でなくIDで指定する形に変わります。", "chapter": "xlsx-csv"},
+    {"id": "udf", "level": "hard", "pattern": "^\\s*(Public\\s+)?Function\\s+\\w+\\s*\\(", "title": "Function（セルで使うユーザー定義関数の可能性）", "hint": "セルに書いて使う関数ならGASのカスタム関数になり、1回30秒まで・他のセルへの書き込み不可です。ただの部品の関数なら問題ありません。", "chapter": "six-minutes"},
+    {"id": "cell-loop", "level": "hard", "pattern": "\\.Cells\\s*\\(|\\bCells\\s*\\(", "title": "セルを1つずつ読み書きしている（Cells）", "hint": "ループの中で1セルずつ読み書きすると非常に遅くなります。getValues / setValues で範囲をまとめて扱います。", "chapter": "speed", "min_count": 5},
+    {"id": "dictionary", "level": "easy", "pattern": "Scripting\\.Dictionary", "title": "Dictionaryを使っている", "hint": "new Map() に置き換えます。", "chapter": "control-arrays"},
+    {"id": "format", "level": "easy", "pattern": "\\bFormat\\s*\\(|\\bFormat\\$\\s*\\(", "title": "Formatで日付・数値を文字にしている", "hint": "日付は Utilities.formatDate(d, タイムゾーン, 'yyyy/MM/dd')。月(MM)と分(mm)の大文字小文字が逆なので注意します。", "chapter": "dates-numbers"},
+    {"id": "string-funcs", "level": "easy", "pattern": "\\b(Mid|InStr|Left|Right|Replace|Split|Trim|StrConv)\\$?\\s*\\(", "title": "文字列の関数（Mid・InStr など）", "hint": "substring / indexOf / replaceAll などに置き換えます。位置が1始まりから0始まりに変わる点に注意します。", "chapter": "strings"},
+    {"id": "msgbox", "level": "easy", "pattern": "\\bMsgBox\\b|\\bInputBox\\b", "title": "MsgBox・InputBox", "hint": "SpreadsheetApp.getUi().alert() / prompt() に置き換えます。トリガーで動く処理では画面を出せません。", "chapter": "messages-input"},
+    {"id": "select-activate", "level": "easy", "pattern": "\\.Select\\b|\\.Activate\\b|\\bSelection\\.", "title": "Select・Activateで画面を動かしている", "hint": "GASでは選ばずに直接 getRange で読み書きできるので、ほとんどは消せます。", "chapter": "cells-sheets"},
+    {"id": "app-settings", "level": "easy", "pattern": "ScreenUpdating|EnableEvents|DisplayAlerts|Calculation\\s*=", "title": "画面更新・警告・再計算の切り替え", "hint": "GASでは不要なので消します。", "chapter": "speed"},
+    {"id": "worksheetfunction", "level": "easy", "pattern": "WorksheetFunction\\.", "title": "WorksheetFunctionを使っている", "hint": "JavaScriptで計算し直すか、セルに数式を書いて結果を読む形にします。", "chapter": "control-arrays"},
+    {"id": "lastrow", "level": "easy", "pattern": "End\\s*\\(\\s*xl(Up|Down|ToLeft|ToRight)\\s*\\)", "title": "最終行・最終列（End(xlUp)）", "hint": "getLastRow() / getLastColumn() はシート全体の最終行です。列ごとの最終行が要る時は値を読んで数えます。", "chapter": "cells-sheets"}
+  ]
+}
