@@ -30,6 +30,8 @@
   .m-ng { color: var(--ng); } .m-hard { color: var(--hard); } .m-easy { color: var(--easy); }
   .cta { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 28px; }
   .note { color: var(--sub); font-size: .9rem; }
+  .next-box { background: #eff4ff; border: 1px solid #b2ccff; border-radius: 8px; padding: 12px 16px; margin-top: 16px; }
+  .next-box li { margin: 6px 0; }
   a { color: #1d4ed8; }
 </style>
 </head>
@@ -47,17 +49,20 @@
   </div>
 
   <div id="result"></div>
+  <div id="next"></div>
 
   <div class="cta">
     <strong>このあと書き換えるときに</strong>
     <ul>
-      <li>書き換えの対応表・6分の壁の分け方・つまずき20例・社内マクロをまとめて移す手順書：<a href="https://zenn.dev/us_tool/books/vba-to-gas-guide?utm_source=github&amp;utm_medium=tool&amp;utm_campaign=vba2gas_checker">Zennの本（500円）</a></li>
-      <li>GASの請求書テンプレート：<a href="https://smallapplab.booth.pm/items/9036314?utm_source=github&amp;utm_medium=tool&amp;utm_campaign=vba2gas_checker">BOOTH</a></li>
-      <li>書き換えを頼みたい・見てほしい：<a href="https://coconala.com/services/4461891">Excel・GASの自動化を診断します（ココナラ）</a> ／ <a href="https://coconala.com/services/4463980">GAS・Excelマクロを修正します（ココナラ）</a></li>
+      <li>書き換えの対応表・6分の壁の分け方・つまずき20例・社内マクロをまとめて移す手順書：<a data-k="vba2gas_foot_zenn" href="https://zenn.dev/us_tool/books/vba-to-gas-guide?utm_source=github&amp;utm_medium=tool&amp;utm_campaign=vba2gas_checker">Zennの本（500円）</a></li>
+      <li>GASの請求書テンプレート：<a data-k="vba2gas_foot_booth" href="https://smallapplab.booth.pm/items/9036314?utm_source=github&amp;utm_medium=tool&amp;utm_campaign=vba2gas_checker">BOOTH</a></li>
+      <li>書き換えを頼みたい・見てほしい：<a data-k="vba2gas_foot_diag" href="https://coconala.com/services/4461891">Excel・GASの自動化を診断します（ココナラ）</a> ／ <a data-k="vba2gas_foot_fix" href="https://coconala.com/services/4463980">GAS・Excelマクロを修正します（ココナラ）</a></li>
     </ul>
-    <p class="note">ソースコード：<a href="https://github.com/us-account/office-tools-jp">GitHub</a>（MITライセンス）。結果は書き方からの目安です。実際に動くかは書き換えたあとに試して確かめてください。作成：Us.Tool</p>
+    <p class="note">ソースコード：<a href="https://github.com/us-account/office-tools-jp">GitHub</a>（MITライセンス）。結果は書き方からの目安です。実際に動くかは書き換えたあとに試して確かめてください。作成：Us.Tool ／ <a href="../products/">Us.Toolの商品一覧</a></p>
   </div>
 </main>
+<script src="../assets/hit.js"></script>
+<script src="../assets/products.js"></script>
 <script>
 const SAMPLE = `Sub 月次集計()
     Application.ScreenUpdating = False
@@ -129,6 +134,9 @@ function render(results) {
   }
   html += `<p class="note">書き換え方の詳しい手順は <a href="${bookUrl}">本</a> の各章にあります（有料部分を含みます）。</p>`;
   document.getElementById("result").innerHTML = html;
+  const keys = (total.ng || total.hard >= 3) ? ["cn_fix", "zenn_vba_gas"] : ["zenn_vba_gas", "cn_monthly"];
+  const head = (total.ng || total.hard >= 3) ? "自分で書き換えるのが大変そうなら" : "このまま自分で書き換えるなら";
+  if (window.UsToolProducts) UsToolProducts.render(document.getElementById("next"), "vba2gas", keys, head);
 }
 function decode(buf) {
   try { return new TextDecoder("utf-8", { fatal: true }).decode(buf); }
