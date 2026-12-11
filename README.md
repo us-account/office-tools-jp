@@ -5,6 +5,7 @@ Excel・Googleスプレッドシート・GASまわりの「ちょっと面倒」
 
 | ツール | できること | すぐ使う |
 |---|---|---|
+| [インボイス登録番号 一括チェッカー](invoice-number-checker/) | 取引先一覧の登録番号（T＋13桁）の桁数・Tの抜け・全角混じり・打ち間違い・重複を一覧にします | [ブラウザで使う](https://us-account.github.io/office-tools-jp/invoice-number-checker/) |
 | [VBA→GAS 移行チェッカー](vba-to-gas-checker/) | Excelマクロ（VBA）を、Googleスプレッドシート（GAS）に移せない箇所・手間がかかる箇所を行番号つきで一覧にします | [ブラウザで使う](https://us-account.github.io/office-tools-jp/vba-to-gas-checker/) |
 
 ツールは少しずつ増やしています。Star を付けておくと追加に気づけます。

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>インボイス登録番号 一括チェッカー（T＋13桁の打ち間違い・重複を一覧で）｜Us.Tool</title>
+<meta name="description" content="取引先一覧を貼るだけで、インボイスの登録番号（T＋13桁）の桁数・Tの抜け・全角混じり・検査用数字の合わない番号・重複を一覧にします。ブラウザの中だけで動き、どこにも送りません。">
+<meta property="og:title" content="インボイス登録番号 一括チェッカー（無料）">
+<meta property="og:description" content="取引先一覧を貼るだけで、T＋13桁の打ち間違い・重複を一覧に。">
+<style>
+  :root { --ok:#067647; --fix:#1d4ed8; --warn:#b54708; --ng:#b42318; --line:#d0d5dd; --ink:#101828; --sub:#475467; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; color: var(--ink); margin: 0; line-height: 1.7; background: #f9fafb; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .lead { color: var(--sub); margin: 0 0 20px; }
+  textarea { width: 100%; height: 200px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 10px 0 18px; }
+  button { background: #1d4ed8; color: #fff; border: 0; padding: 10px 20px; border-radius: 8px; font-size: 1rem; cursor: pointer; }
+  button.sub { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; vertical-align: top; text-align: left; }
+  th { background: #f2f4f7; }
+  .s-OK { color: var(--ok); font-weight: bold; } .s-fix { color: var(--fix); font-weight: bold; } .s-warn { color: var(--warn); font-weight: bold; } .s-NG { color: var(--ng); font-weight: bold; }
+  .sum { margin: 12px 0; }
+  .note { color: var(--sub); font-size: .9rem; }
+  .next-box { background: #eff4ff; border: 1px solid #b2ccff; border-radius: 8px; padding: 12px 16px; margin-top: 16px; }
+  .next-box li { margin: 6px 0; }
+  .life { margin: 8px 0; }
+  .foot { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 28px; }
+  a { color: #1d4ed8; }
+</style>
+</head>
+<body>
+<main>
+  <h1>インボイス登録番号 一括チェッカー</h1>
+  <p class="lead">取引先の一覧（Excelからコピーした表やCSVでも可）を貼ると、インボイスの登録番号（T＋13桁）を見つけて、<strong>桁数・Tの抜け・全角混じり・検査用数字の合わない番号・重複</strong>を一覧にします。そろえた番号はコピーして表に戻せます。<br>
+  入力はこのページの中だけで調べ、どこにも送りません。</p>
+
+  <textarea id="src" placeholder="例）&#10;A商事,T8700110005901&#10;B工業,８７００-１１００-０５９０１"></textarea>
+  <div class="row">
+    <button id="run">調べる</button>
+    <button class="sub" id="sample">見本を入れる</button>
+    <button class="sub" id="copy" disabled>そろえた番号をコピー</button>
+  </div>
+  <div id="result"></div>
+  <div id="next"></div>
+
+  <div class="foot">
+    <strong>この結果について</strong>
+    <ul class="note">
+      <li>「要確認」は、法人番号の付け方（<a href="https://www.houjin-bangou.nta.go.jp/documents/checkdigit.pdf" target="_blank" rel="noopener">国税庁：検査用数字の計算</a>）と合わない番号です。打ち間違いのほか、個人事業者の番号の場合もあります。</li>
+      <li>番号が実際に登録されているか（取り消し・失効を含む）は、<a href="https://www.invoice-kohyo.nta.go.jp/" target="_blank" rel="noopener">国税庁 適格請求書発行事業者公表サイト</a>で確かめてください。このページは形だけを見ます。</li>
+      <li>コマンドで一括処理する版（Python）：<a href="https://github.com/us-account/office-tools-jp/tree/main/invoice-number-checker">GitHub</a>（MITライセンス）。作成：Us.Tool ／ <a data-k="p_list__gh_invoiceno_foot" href="https://ustoolstudio.com/tools/products/?utm_source=github&amp;utm_medium=tool&amp;utm_campaign=invoiceno">Us.Toolの商品一覧</a> ／ <a href="../">ほかの無料ツール</a></li>
+    </ul>
+  </div>
+</main>
+<script src="../assets/hit.js?v=20261211"></script>
+<script src="../assets/products.js?v=20261211"></script>
+<script>
+const CAND = /[TtＴｔ][\s\-‐－ー―]*(?:[0-9０-９][\s\-‐－ー―]*){8,15}|(?<![0-9０-９])(?:[0-9０-９][\s\-‐－ー―]*){13}(?![0-9０-９])/g;
+function checkDigit(base12) {
+  const d = base12.split("").reverse().map(Number);
+  let odd = 0, even = 0;
+  d.forEach((v, i) => { if (i % 2 === 0) odd += v; else even += v; });
+  return 9 - ((odd + even * 2) % 9);
+}
+const norm = s => s.normalize("NFKC").replace(/[\s\-‐－ー―]/g, "").toUpperCase();
+function judge(raw) {
+  const n = norm(raw);
+  const r = { input: raw.trim(), number: n, status: "", note: "" };
+  if (!/^T?\d{13}$/.test(n)) {
+    const digits = n.replace(/\D/g, "");
+    r.status = "NG"; r.note = digits ? `数字が${digits.length}桁です（Tの後ろは13桁）` : "番号が見つかりません"; return r;
+  }
+  const fixed = n.startsWith("T") ? n : "T" + n;
+  r.number = fixed;
+  const body = fixed.slice(1), notes = [];
+  if (!n.startsWith("T")) notes.push("先頭のTが抜けています");
+  if (raw.trim() !== fixed && n.startsWith("T")) notes.push("全角・空白・ハイフンをそろえました");
+  if (Number(body[0]) !== checkDigit(body.slice(1))) {
+    r.status = "要確認"; notes.push("法人番号の検査用数字と合いません（打ち間違い、または個人事業者の番号の可能性）。公表サイトで確かめてください");
+  } else r.status = notes.length ? "直せば OK" : "OK";
+  r.note = notes.join("。");
+  return r;
+}
+function run(text) {
+  const rows = [];
+  text.split(/\r?\n/).forEach((line, li) => { (line.match(CAND) || []).forEach(m => { const r = judge(m); r.line = li + 1; rows.push(r); }); });
+  const seen = {};
+  rows.forEach((r, i) => { if (r.status === "NG") return; if (seen[r.number]) r.note = (r.note ? r.note + "。" : "") + `${seen[r.number]}件目と同じ番号です`; else seen[r.number] = i + 1; });
+  return rows;
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const CLS = { "OK": "s-OK", "直せば OK": "s-fix", "要確認": "s-warn", "NG": "s-NG" };
+let last = [];
+document.getElementById("run").onclick = () => {
+  last = run(document.getElementById("src").value);
+  const out = document.getElementById("result");
+  if (!last.length) { out.innerHTML = "<p>T＋13桁の番号が見つかりませんでした。</p>"; document.getElementById("copy").disabled = true; return; }
+  const c = k => last.filter(r => r.status === k).length;
+  let h = `<p class="sum">合計 ${last.length} 件： <span class="s-OK">OK ${c("OK")}</span> ／ <span class="s-fix">直せば OK ${c("直せば OK")}</span> ／ <span class="s-warn">要確認 ${c("要確認")}</span> ／ <span class="s-NG">NG ${c("NG")}</span></p>`;
+  h += "<table><tr><th>#</th><th>行</th><th>判定</th><th>そろえた番号</th><th>入力</th><th>メモ</th></tr>";
+  last.forEach((r, i) => { h += `<tr><td>${i + 1}</td><td>${r.line}</td><td class="${CLS[r.status]}">${esc(r.status)}</td><td>${esc(r.status === "NG" ? "" : r.number)}</td><td>${esc(r.input)}</td><td>${esc(r.note)}</td></tr>`; });
+  out.innerHTML = h + "</table>";
+  document.getElementById("copy").disabled = false;
+  const many = last.length >= 10;
+  UsToolProducts.render(document.getElementById("next"), "invoiceno",
+    ["cn_4461805", "cm_invoice"], many ? "取引先が多くて請求書づくりも大変なら" : "請求書づくりも楽にしたいなら");
+};
+document.getElementById("copy").onclick = () => {
+  navigator.clipboard.writeText(last.map(r => r.status === "NG" ? "" : r.number).join("\n"));
+  document.getElementById("copy").textContent = "コピーしました（表の行の順）";
+};
+document.getElementById("sample").onclick = () => {
+  document.getElementById("src").value = "取引先,登録番号\nA商事,T8700110005901\nB工業,８７００-１１００-０５９０１\nC企画,T870011000590\nD設計,T8700110005902\nE販売,t 8700110005901";
+};
+</script>
+</body>
+</html>
