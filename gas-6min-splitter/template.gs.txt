@@ -1,0 +1,76 @@
+/**
+ * {{NAME}}: 「{{SHEET}}」シートを {{START}} 行目から1行ずつ処理し、
+ * 6分の上限に近づいたら続きの行番号を覚えて止まり、{{WAIT}}分後に自動で続きから再開します。
+ * 作成: VBA→GAS 6分の壁 分割テンプレート（Us.Tool） https://github.com/us-account/office-tools-jp
+ *
+ * 使い方: (1) processRow_ の中に1行分の処理を書く (2) {{NAME}} を手動で1回実行する。
+ * 最初からやり直す時は {{NAME}}_reset を実行します。
+ * 注意: 処理した行は値で書き戻すので、数式の入った列も値に変わります。数式の列がある時は
+ *       書き戻す範囲を値の列だけにしてください（getRange の列と幅を変える）。
+ */
+const {{NAME}}_CONF = {
+  sheetName: '{{SHEET}}',
+  startRow: {{START}},          // 見出しの次の行
+  limitMs: {{LIMIT}} * 60 * 1000, // ここまでで一度止める（GASの上限は6分）
+  waitMin: {{WAIT}},            // 止まってから再開するまでの分
+  key: '{{NAME}}_nextRow',
+};
+
+function {{NAME}}() {
+  const started = Date.now();
+  const props = PropertiesService.getScriptProperties();
+  const conf = {{NAME}}_CONF;
+  const sheet = SpreadsheetApp.getActive().getSheetByName(conf.sheetName);
+  if (!sheet) throw new Error('シートが見つかりません: ' + conf.sheetName);
+
+  const lastRow = sheet.getLastRow();
+  let row = Number(props.getProperty(conf.key) || conf.startRow);
+  if (row > lastRow) return {{NAME}}_finish_(props);
+
+  // まとめて読み、まとめて書く（1セルずつ読み書きすると遅いため）
+  const width = sheet.getLastColumn();
+  const values = sheet.getRange(row, 1, lastRow - row + 1, width).getValues();
+  const out = [];
+  let i = 0;
+  for (; i < values.length; i++) {
+    if (Date.now() - started > conf.limitMs) break;
+    out.push(processRow_(values[i], row + i));
+  }
+  if (out.length) sheet.getRange(row, 1, out.length, width).setValues(out);
+
+  const next = row + i;
+  props.setProperty(conf.key, String(next));
+  if (next > lastRow) return {{NAME}}_finish_(props);
+
+  {{NAME}}_schedule_();
+  console.log(next - row + '行を処理しました。' + next + '行目から' + conf.waitMin + '分後に再開します。');
+}
+
+/** 1行分の処理。r は行の値の配列（A列が r[0]）。書き換えた配列を返す。 */
+function processRow_(r, rowNumber) {
+  // 例: C列 = A列 × B列
+  // r[2] = r[0] * r[1];
+  return r;
+}
+
+function {{NAME}}_schedule_() {
+  {{NAME}}_clearTriggers_();
+  ScriptApp.newTrigger('{{NAME}}').timeBased().after({{NAME}}_CONF.waitMin * 60 * 1000).create();
+}
+
+function {{NAME}}_finish_(props) {
+  {{NAME}}_clearTriggers_();
+  props.deleteProperty({{NAME}}_CONF.key);
+  console.log('最後の行まで終わりました。');
+}
+
+function {{NAME}}_clearTriggers_() {
+  ScriptApp.getProjectTriggers()
+    .filter(t => t.getHandlerFunction() === '{{NAME}}')
+    .forEach(t => ScriptApp.deleteTrigger(t));
+}
+
+function {{NAME}}_reset() {
+  {{NAME}}_clearTriggers_();
+  PropertiesService.getScriptProperties().deleteProperty({{NAME}}_CONF.key);
+}

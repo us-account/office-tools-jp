@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GAS 6分の壁 分割テンプレート（続きから自動で再開するコードを作る）｜Us.Tool</title>
+<meta name="description" content="GASの「実行時間の上限（6分）を超えました」を避けるコードを作ります。シート名と開始行を入れるだけで、時間が来たら続きの行を覚えて止まり、数分後に自動で再開するGASを書き出します。">
+<meta property="og:title" content="GAS 6分の壁 分割テンプレート（無料）">
+<meta property="og:description" content="シート名と開始行を入れるだけで、6分で止まらないGASのコードを書き出します。">
+<style>
+  :root { --line:#d0d5dd; --ink:#101828; --sub:#475467; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; color: var(--ink); margin: 0; line-height: 1.7; background: #f9fafb; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .lead { color: var(--sub); margin: 0 0 20px; }
+  .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+  label { font-size: .9rem; color: var(--sub); display: block; }
+  input { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 1rem; }
+  .row { display: flex; gap: 12px; margin: 12px 0; }
+  button { background: #1d4ed8; color: #fff; border: 0; padding: 10px 20px; border-radius: 8px; font-size: 1rem; cursor: pointer; }
+  pre { background: #0b1220; color: #e5e7eb; padding: 14px; border-radius: 8px; overflow: auto; font-size: 12.5px; line-height: 1.5; max-height: 520px; }
+  .err { color: #b42318; }
+  ol li { margin: 4px 0; }
+  .note { color: var(--sub); font-size: .9rem; }
+  .next-box { background: #eff4ff; border: 1px solid #b2ccff; border-radius: 8px; padding: 12px 16px; margin-top: 16px; }
+  .next-box li { margin: 6px 0; }
+  .life { margin: 8px 0; }
+  .foot { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 28px; }
+  a { color: #1d4ed8; }
+</style>
+</head>
+<body>
+<main>
+  <h1>GAS 6分の壁 分割テンプレート</h1>
+  <p class="lead">GASで「<strong>実行時間の上限（6分）を超えました</strong>」と止まる処理を、時間が来たら<strong>続きの行を覚えて止まり、数分後に自動で再開</strong>する形に書き換えるためのコードを作ります。Excelマクロ（VBA）から移した長いループによく効きます。</p>
+
+  <div class="form">
+    <div><label>関数名（英字）</label><input id="name" value="processAll"></div>
+    <div><label>シート名</label><input id="sheet" value="シート1"></div>
+    <div><label>処理を始める行</label><input id="start" type="number" value="2" min="1"></div>
+    <div><label>1回で止める分（6未満）</label><input id="limit" type="number" value="5" step="0.5" min="0.5" max="5.5"></div>
+    <div><label>再開までの分</label><input id="wait" type="number" value="1" min="1"></div>
+  </div>
+  <div class="row"><button id="make">コードを作る</button><button id="copy" disabled>コピー</button></div>
+  <div id="msg"></div>
+  <pre id="code" hidden></pre>
+  <div id="next"></div>
+
+  <h2>使い方</h2>
+  <ol>
+    <li>スプレッドシートの「拡張機能 → Apps Script」を開き、作ったコードを貼る。</li>
+    <li><code>processRow_</code> の中に1行分の処理を書く（例: C列 = A列 × B列）。</li>
+    <li>作った関数を1回だけ手動で実行し、権限を許可する。あとは最後の行まで自動で続きます。</li>
+  </ol>
+  <p class="note">処理した行は値で書き戻すため、数式の入った列も値に変わります。数式の列がある時は、書き戻す範囲を値の列だけにしてください。やり直す時は「関数名_reset」を実行します。</p>
+
+  <div class="foot note">
+    コードはこのページの中だけで作り、どこにも送りません。コマンドで作る版（Python）：<a href="https://github.com/us-account/office-tools-jp/tree/main/gas-6min-splitter">GitHub</a>（MITライセンス）。作成：Us.Tool ／ <a data-k="p_list__gh_gas6min_foot" href="https://ustoolstudio.com/tools/products/?utm_source=github&amp;utm_medium=tool&amp;utm_campaign=gas6min">Us.Toolの商品一覧</a> ／ <a href="../">ほかの無料ツール</a>
+  </div>
+</main>
+<script src="../assets/hit.js?v=20261212"></script>
+<script src="../assets/products.js?v=20261212"></script>
+<script>
+let TPL = null;
+const $ = id => document.getElementById(id);
+function build(name, sheet, start, limit, wait) {
+  if (!/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(name)) throw "関数名は英字・数字・_ で、数字以外から始めてください";
+  if (!(limit > 0 && limit < 6)) throw "1回で止める分は 6 未満にしてください（GASの上限は6分）";
+  if (!(wait >= 1)) throw "再開までの分は 1 以上にしてください";
+  if (!(start >= 1)) throw "処理を始める行は 1 以上にしてください";
+  const sheetJs = sheet.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+  return TPL.split("{{NAME}}").join(name).split("{{SHEET}}").join(sheetJs)
+    .split("{{START}}").join(String(start)).split("{{LIMIT}}").join(String(limit)).split("{{WAIT}}").join(String(wait));
+}
+$("make").onclick = async () => {
+  if (!TPL) TPL = await (await fetch("template.gs.txt?v=20261212")).text();
+  try {
+    const code = build($("name").value.trim(), $("sheet").value, Math.floor(Number($("start").value)), Number($("limit").value), Math.floor(Number($("wait").value)));
+    $("code").textContent = code; $("code").hidden = false; $("msg").textContent = ""; $("copy").disabled = false;
+    UsToolProducts.render($("next"), "gas6min", ["zenn_vba_gas", "cn_4463980"], "長いマクロをまとめてGASに移すなら");
+  } catch (e) { $("msg").innerHTML = '<p class="err">' + e + "</p>"; }
+};
+$("copy").onclick = () => { navigator.clipboard.writeText($("code").textContent); $("copy").textContent = "コピーしました"; };
+</script>
+</body>
+</html>
