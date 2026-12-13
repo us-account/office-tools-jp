@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>取引先・名簿の重複チェッカー（株式会社・(株)・全角半角の表記ゆれを無視）｜Us.Tool</title>
+<meta name="description" content="Excelの取引先一覧や名簿を貼るだけで、「株式会社」と「(株)」、全角と半角、ひらがなとカタカナ、「御中」「様」の違いを無視して、同じ相手らしい行をまとめて一覧にします。どこにも送りません。">
+<meta property="og:title" content="取引先・名簿の重複チェッカー（無料）">
+<meta property="og:description" content="表記ゆれを無視して、同じ相手らしい行をまとめて一覧に。">
+<style>
+  :root { --line:#d0d5dd; --ink:#101828; --sub:#475467; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; color: var(--ink); margin: 0; line-height: 1.7; background: #f9fafb; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .lead { color: var(--sub); margin: 0 0 20px; }
+  textarea { width: 100%; height: 220px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 10px 0 18px; }
+  button { background: #1d4ed8; color: #fff; border: 0; padding: 10px 20px; border-radius: 8px; font-size: 1rem; cursor: pointer; }
+  button.sub { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  select { padding: 8px; border: 1px solid var(--line); border-radius: 6px; }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; margin-bottom: 10px; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+  th { background: #f2f4f7; }
+  .note { color: var(--sub); font-size: .9rem; }
+  .next-box { background: #eff4ff; border: 1px solid #b2ccff; border-radius: 8px; padding: 12px 16px; margin-top: 16px; }
+  .next-box li { margin: 6px 0; }
+  .life { margin: 8px 0; }
+  .foot { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 28px; }
+  a { color: #1d4ed8; }
+</style>
+</head>
+<body>
+<main>
+  <h1>取引先・名簿の重複チェッカー</h1>
+  <p class="lead">Excelの取引先一覧や名簿を、見出しの行ごとコピーして貼ると、<strong>「株式会社」と「(株)」、全角と半角、空白、ひらがなとカタカナ、「御中」「様」の違いを無視</strong>して、同じ相手らしい行をまとめて出します。<br>
+  入力はこのページの中だけで調べ、どこにも送りません。</p>
+
+  <textarea id="src" placeholder="Excelから見出しの行ごとコピーして貼り付けます（CSVでも可）"></textarea>
+  <div class="row">
+    <label>名前の列：<select id="col"><option value="">（自動）</option></select></label>
+    <button id="run">調べる</button>
+    <button class="sub" id="sample">見本を入れる</button>
+  </div>
+  <div id="result"></div>
+  <div id="next"></div>
+
+  <div class="foot note">
+    「同じ相手らしい」は表記からの目安です。同名の別会社もあるので、住所や電話番号でも確かめてからまとめてください。<br>
+    コマンドで一括処理する版（Python）：<a href="https://github.com/us-account/office-tools-jp/tree/main/name-dedupe">GitHub</a>（MITライセンス）。作成：Us.Tool ／ <a data-k="p_list__gh_namededupe_foot" href="https://ustoolstudio.com/tools/products/?utm_source=github&amp;utm_medium=tool&amp;utm_campaign=namededupe">Us.Toolの商品一覧</a> ／ <a href="../">ほかの無料ツール</a>
+  </div>
+</main>
+<script src="../assets/hit.js?v=20261213"></script>
+<script src="../assets/products.js?v=20261213"></script>
+<script>
+const $ = id => document.getElementById(id);
+const HINTS = ["取引先", "会社", "社名", "氏名", "名前", "名称", "顧客", "name"];
+let R = null;
+async function rules() {
+  if (R) return R;
+  const r = await (await fetch("rules.json?v=20261213")).json();
+  const n = w => w.normalize("NFKC").toLowerCase();
+  r.corp = [...new Set(r.corp_words.map(n))].sort((a, b) => b.length - a.length);
+  r.hon = [...new Set(r.honorifics.map(n))].sort((a, b) => b.length - a.length);
+  r.strip = new Set([...r.strip_chars.normalize("NFKC")]);
+  return (R = r);
+}
+function keyOf(name, r) {
+  let s = name.normalize("NFKC").toLowerCase().trim();
+  for (const w of r.hon) if (s.endsWith(w)) s = s.slice(0, -w.length).trim();
+  for (const w of r.corp) s = s.split(w).join("");
+  s = [...s].map(c => (c >= "ぁ" && c <= "ゖ") ? String.fromCharCode(c.charCodeAt(0) + 0x60) : c).join("");
+  return [...s].filter(c => !r.strip.has(c) && !/\s/.test(c)).join("");
+}
+function parse(text) {
+  const sample = text.slice(0, 2000);
+  const d = (sample.includes("\t") && (sample.split("\t").length >= sample.split(",").length)) ? "\t" : ",";
+  // 簡単なCSV読み（"..." の中の区切りに対応）
+  const rows = []; let row = [], cur = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (q) { if (c === '"' && text[i + 1] === '"') { cur += '"'; i++; } else if (c === '"') q = false; else cur += c; }
+    else if (c === '"') q = true;
+    else if (c === d) { row.push(cur); cur = ""; }
+    else if (c === "\n" || c === "\r") { if (c === "\r" && text[i + 1] === "\n") i++; row.push(cur); rows.push(row); row = []; cur = ""; }
+    else cur += c;
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  return rows.filter(r => r.some(c => c.trim()));
+}
+function autoCol(header) {
+  const i = header.findIndex(h => HINTS.some(k => h.toLowerCase().includes(k)));
+  return i < 0 ? 0 : i;
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+$("src").addEventListener("input", () => {
+  const rows = parse($("src").value);
+  const keep = $("col").value;
+  $("col").innerHTML = '<option value="">（自動）</option>' + (rows[0] || []).map((h, i) => `<option value="${i}">${i + 1}列目：${esc(h)}</option>`).join("");
+  if (keep && keep < (rows[0] || []).length) $("col").value = keep;
+});
+$("run").onclick = async () => {
+  const r = await rules();
+  const rows = parse($("src").value);
+  if (rows.length < 2) { $("result").innerHTML = "<p>見出しの行と、2行以上のデータを貼ってください。</p>"; return; }
+  const header = rows[0], body = rows.slice(1);
+  const idx = $("col").value === "" ? autoCol(header) : Number($("col").value);
+  const groups = new Map();
+  body.forEach((row, i) => { const name = (row[idx] || "").trim(); const k = keyOf(name, r); if (!k) return; if (!groups.has(k)) groups.set(k, []); groups.get(k).push([i + 2, row]); });
+  const dup = [...groups.values()].filter(g => g.length > 1);
+  let h = `<p>「${esc(header[idx] || (idx + 1) + "列目")}」の ${body.length} 行を調べ、同じ相手らしい組が <strong>${dup.length} 組</strong>ありました。</p>`;
+  dup.forEach((g, gi) => {
+    h += `<table><tr><th colspan="2">組 ${gi + 1}</th></tr>` + g.map(([line, row]) => `<tr><td style="width:5em">${line}行目</td><td>${esc(row.join(" ／ "))}</td></tr>`).join("") + "</table>";
+  });
+  $("result").innerHTML = h;
+  UsToolProducts.render($("next"), "namededupe", ["cn_4462066", "cm_sales"], dup.length ? "重複を直したあと、集計や照合も楽にしたいなら" : "取引先の集計や照合も楽にしたいなら");
+};
+$("sample").onclick = () => {
+  $("src").value = "No\t取引先名\t電話\n1\t株式会社 山田商事\t03-1111-2222\n2\tさくら工業\t04-3333-4444\n3\t(株)山田商事 御中\t03-1111-2222\n4\tサクラ工業㈲\t04-3333-4444\n5\tＡＢＣ　Ｃｏ.,Ｌｔｄ.\t06-5555-6666\n6\tabc\t06-5555-6666\n7\t田中設計\t07-7777-8888";
+  $("src").dispatchEvent(new Event("input"));
+};
+</script>
+</body>
+</html>
