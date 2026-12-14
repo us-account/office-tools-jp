@@ -5,6 +5,7 @@ Excel・Googleスプレッドシート・GASまわりの「ちょっと面倒」
 
 | ツール | できること | すぐ使う |
 |---|---|---|
+| [和暦⇔西暦 一括変換](wareki/) | 令和・平成・R6.4.1・2024/4/1 などが混ざった日付の列を、西暦・和暦・略号にそろえます | [ブラウザで使う](https://us-account.github.io/office-tools-jp/wareki/) |
 | [取引先・名簿の重複チェッカー](name-dedupe/) | 「株式会社」と「(株)」、全角半角、ひらがなカタカナの違いを無視して、同じ相手らしい行をまとめます | [ブラウザで使う](https://us-account.github.io/office-tools-jp/name-dedupe/) |
 | [GAS 6分の壁 分割テンプレート](gas-6min-splitter/) | 6分で止まるGASを、続きの行を覚えて自動で再開する形にするコードを書き出します | [ブラウザで作る](https://us-account.github.io/office-tools-jp/gas-6min-splitter/) |
 | [インボイス登録番号 一括チェッカー](invoice-number-checker/) | 取引先一覧の登録番号（T＋13桁）の桁数・Tの抜け・全角混じり・打ち間違い・重複を一覧にします | [ブラウザで使う](https://us-account.github.io/office-tools-jp/invoice-number-checker/) |
