@@ -1,5 +1,7 @@
 # VBA→GAS 移行チェッカー
 
+![](../docs/assets/og/vba-to-gas-checker.png)
+
 Excelマクロ（VBA）を Googleスプレッドシート（Google Apps Script）に移す前に、
 **移せない箇所・手間がかかる箇所・そのまま書き換えやすい箇所**を行番号つきで一覧にします。
 Google Workspace への切り替えで「社内のマクロを全部移して」と言われたときの、最初の見積もり用です。

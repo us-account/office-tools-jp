@@ -1,5 +1,7 @@
 # office-tools-jp — 小さな業務ツール集
 
+![Excel・GASの面倒を無料で片づける](docs/assets/og/repo.png)
+
 Excel・Googleスプレッドシート・GASまわりの「ちょっと面倒」を片づける、小さな無料ツールを置いています。
 どれもインストール不要か、Python の標準ライブラリだけで動きます。
 
