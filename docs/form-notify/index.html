@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Googleフォーム 回答通知メール 作成（無料）｜Us.Tool</title>
+<meta name="description" content="Googleフォームに回答が来たら、すぐ回答の中身つきでメールが届くGASを作ります。宛先を入れて貼るだけ。「至急」の時だけ知らせる条件や、返信先を回答者にする設定もできます。">
+<meta property="og:title" content="Googleフォーム 回答通知メール 作成（無料）">
+<meta property="og:description" content="宛先を入れて貼るだけ。フォームの回答が中身つきでメールに届きます。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://us-account.github.io/office-tools-jp/form-notify/">
+<meta property="og:image" content="https://us-account.github.io/office-tools-jp/assets/og/form-notify.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://us-account.github.io/office-tools-jp/assets/og/form-notify.png">
+<style>
+  :root { --line:#d0d5dd; --ink:#101828; --sub:#475467; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; color: var(--ink); margin: 0; line-height: 1.7; background: #f9fafb; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .lead { color: var(--sub); margin: 0 0 20px; }
+  .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+  label { font-size: .9rem; color: var(--sub); display: block; }
+  input { width: 100%; padding: 8px; border: 1px solid var(--line); border-radius: 6px; font-size: 1rem; }
+  .row { display: flex; gap: 12px; margin: 12px 0; }
+  button { background: #1d4ed8; color: #fff; border: 0; padding: 10px 20px; border-radius: 8px; font-size: 1rem; cursor: pointer; }
+  pre { background: #0b1220; color: #e5e7eb; padding: 14px; border-radius: 8px; overflow: auto; font-size: 12.5px; line-height: 1.5; max-height: 520px; }
+  .err { color: #b42318; }
+  ol li { margin: 4px 0; }
+  .note { color: var(--sub); font-size: .9rem; }
+  .next-box { background: #eff4ff; border: 1px solid #b2ccff; border-radius: 8px; padding: 12px 16px; margin-top: 16px; }
+  .next-box li { margin: 6px 0; }
+  .life { margin: 8px 0; }
+  .foot { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 28px; }
+  a { color: #1d4ed8; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Googleフォーム 回答通知メール</h1>
+  <p class="lead">フォームに回答が来ても<strong>気づくのが翌日</strong>…を無くします。宛先を入れると、回答が来た瞬間に<strong>回答の中身つきでメールが届く</strong>GASを作ります。無料・登録なし・貼るだけ。</p>
+
+  <div class="form">
+    <div><label>知らせる先（カンマで複数）</label><input id="to" value="" placeholder="you@example.com"></div>
+    <div><label>件名（{項目名}で差し込み）</label><input id="subject" value="【問い合わせ】{お名前}様"></div>
+    <div><label>条件の項目名（任意）</label><input id="field" placeholder="例: 種類"></div>
+    <div><label>その項目に含む言葉（任意）</label><input id="inc" placeholder="例: 至急"></div>
+    <div><label>返信先にする項目名（任意）</label><input id="reply" placeholder="例: メールアドレス"></div>
+  </div>
+  <div class="row"><button id="make">コードを作る</button><button id="copy" disabled>コピー</button></div>
+  <div id="msg"></div>
+  <pre id="code" hidden></pre>
+  <div id="next"></div>
+
+  <h2>使い方</h2>
+  <ol>
+    <li>フォームの「回答」タブ →「スプレッドシートにリンク」で回答先の表を作る。</li>
+    <li>その表で「拡張機能 → Apps Script」を開き、作ったコードを貼って保存。</li>
+    <li><code>setupNotify</code> を1回だけ実行して権限を許可する。次の回答から自動でメールが届きます。</li>
+  </ol>
+  <p class="note">項目名はフォームの質問文と1文字も違わずに入れてください。止める時は <code>removeNotify</code> を実行します。無料のGoogleアカウントは1日100通までメールを送れます。</p>
+
+  <div class="foot note">
+    コードはこのページの中だけで作り、どこにも送りません。コマンドで作る版（Python）：<a href="https://github.com/us-account/office-tools-jp/tree/main/form-notify">GitHub</a>（MITライセンス）。作成：Us.Tool ／ <a data-k="p_list__gh_formnotify_foot" href="https://ustoolstudio.com/tools/products/?utm_source=github&amp;utm_medium=tool&amp;utm_campaign=formnotify">Us.Toolの商品一覧</a> ／ <a href="../">ほかの無料ツール</a>
+  </div>
+</main>
+<script src="../assets/hit.js?v=20261215"></script>
+<script src="../assets/products.js?v=20261215"></script>
+<script>
+let TPL = null;
+const $ = id => document.getElementById(id);
+const EMAIL = /^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/;
+const js = s => s.replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/\n/g, " ");
+function build(to, subject, field, inc, reply) {
+  const addrs = to.split(",").map(a => a.trim()).filter(Boolean);
+  if (!addrs.length || !addrs.every(a => EMAIL.test(a))) throw "知らせる先のメールアドレスを正しく入れてください（複数はカンマ区切り）";
+  if (!!field !== !!inc) throw "条件は「項目名」と「含む言葉」を両方入れてください";
+  const only = field ? "{ field: " + JSON.stringify(field) + ", includes: " + JSON.stringify(inc) + " }" : "null";
+  const put = (t, k, v) => t.split(k).join(v);
+  return put(put(put(put(TPL, "{{TO}}", js(addrs.join(","))), "{{SUBJECT}}", js(subject || "【フォーム】新しい回答がありました")),
+    "{{ONLY_IF}}", only), "{{REPLY_TO}}", js(reply));
+}
+$("make").onclick = async () => {
+  if (!TPL) TPL = await (await fetch("template.gs.txt?v=20261215")).text();
+  try {
+    const code = build($("to").value, $("subject").value.trim(), $("field").value.trim(), $("inc").value.trim(), $("reply").value.trim());
+    $("code").textContent = code; $("code").hidden = false; $("msg").textContent = ""; $("copy").disabled = false;
+    UsToolProducts.render($("next"), "formnotify", ["cn_4463984", "cn_4545755"], "集計や表への転記もまとめて自動にするなら");
+  } catch (e) { $("msg").innerHTML = '<p class="err">' + e + "</p>"; }
+};
+$("copy").onclick = () => { navigator.clipboard.writeText($("code").textContent); $("copy").textContent = "コピーしました"; };
+</script>
+</body>
+</html>

@@ -1,0 +1,41 @@
+/**
+ * Googleフォームの回答が来たら、すぐにメールで知らせる（回答の中身つき）。
+ * 作成: Googleフォーム回答 通知テンプレート（Us.Tool） https://github.com/us-account/office-tools-jp
+ *
+ * 使い方: (1) フォームの回答先スプレッドシートで「拡張機能 → Apps Script」を開き、このコードを貼る
+ *         (2) setupNotify を1回だけ実行して権限を許可する（「フォーム送信時」のトリガーができる）
+ * 止める時は removeNotify を実行します。
+ */
+const NOTIFY_CONF = {
+  to: '{{TO}}',              // 知らせる先（カンマ区切りで複数可）
+  subject: '{{SUBJECT}}',    // 件名。{項目名} で回答を差し込める
+  onlyIf: {{ONLY_IF}},       // 条件（無しなら null）。例: { field: '種類', includes: '至急' }
+  replyToField: '{{REPLY_TO}}', // 返信先にする項目（メールアドレスの項目名。無しなら空）
+};
+
+function notifyOnSubmit(e) {
+  const answers = e.namedValues; // { 項目名: [回答] }
+  const get = name => (answers[name] || [''])[0];
+  const c = NOTIFY_CONF;
+  if (c.onlyIf && !String(get(c.onlyIf.field)).includes(c.onlyIf.includes)) return;
+
+  const subject = c.subject.replace(/\{([^}]+)\}/g, (_, k) => get(k));
+  const lines = Object.keys(answers).map(k => '■ ' + k + '\n' + get(k));
+  const body = lines.join('\n\n') + '\n\n---\n回答の一覧: ' + SpreadsheetApp.getActive().getUrl();
+  const opts = {};
+  const reply = c.replyToField ? get(c.replyToField) : '';
+  if (/^[^\s@]+@[^\s@]+$/.test(reply)) opts.replyTo = reply;
+  MailApp.sendEmail(c.to, subject, body, opts);
+}
+
+function setupNotify() {
+  removeNotify();
+  ScriptApp.newTrigger('notifyOnSubmit').forSpreadsheet(SpreadsheetApp.getActive()).onFormSubmit().create();
+  console.log('フォーム送信時の通知を設定しました。');
+}
+
+function removeNotify() {
+  ScriptApp.getProjectTriggers()
+    .filter(t => t.getHandlerFunction() === 'notifyOnSubmit')
+    .forEach(t => ScriptApp.deleteTrigger(t));
+}

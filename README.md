@@ -13,6 +13,7 @@ Excelやスプレッドシートの「毎回手でやっている確認・変換
 ✔ MITライセンスで業務に自由に使える  
 | ツール | できること | すぐ使う |
 |---|---|---|
+| [Googleフォーム 回答通知メール](form-notify/) | フォームに回答が来たら、回答の中身つきですぐメールが届くGASを作ります（「至急」の時だけ等の条件つきも可） | [ブラウザで作る](https://us-account.github.io/office-tools-jp/form-notify/) |
 | [和暦⇔西暦 一括変換](wareki/) | 令和・平成・R6.4.1・2024/4/1 などが混ざった日付の列を、西暦・和暦・略号にそろえます | [ブラウザで使う](https://us-account.github.io/office-tools-jp/wareki/) |
 | [取引先・名簿の重複チェッカー](name-dedupe/) | 「株式会社」と「(株)」、全角半角、ひらがなカタカナの違いを無視して、同じ相手らしい行をまとめます | [ブラウザで使う](https://us-account.github.io/office-tools-jp/name-dedupe/) |
 | [GAS 6分の壁 分割テンプレート](gas-6min-splitter/) | 6分で止まるGASを、続きの行を覚えて自動で再開する形にするコードを書き出します | [ブラウザで作る](https://us-account.github.io/office-tools-jp/gas-6min-splitter/) |
