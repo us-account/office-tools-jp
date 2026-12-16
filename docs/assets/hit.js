@@ -21,7 +21,11 @@
     if (!h) return "direct";
     if (h === location.hostname) return "";
     var m = [["google", "google"], ["bing", "bing"], ["yahoo", "yahoo"], ["duckduckgo", "ddg"], ["chatgpt", "chatgpt"], ["openai", "chatgpt"], ["perplexity", "perplexity"], ["zenn.dev", "zenn"], ["qiita.com", "qiita"], ["note.com", "note"], ["threads", "threads"], ["instagram", "instagram"], ["t.co", "x"], ["x.com", "x"], ["twitter", "x"], ["facebook", "facebook"], ["github", "github"], ["booth.pm", "booth"], ["coconala", "coconala"], ["ustoolstudio.com", "ustool"], ["hatena", "hatena"], ["tsukurulog", "tsukurulog"]];
-    for (var i = 0; i < m.length; i++) if (h.indexOf(m[i][0]) >= 0) return m[i][1];
+    // 「.」を含む物はドメインとして末尾一致（microsoft.com を t.co と数えない）、それ以外は名前の一部で見る。
+    for (var i = 0; i < m.length; i++) {
+      var d = m[i][0];
+      if (d.indexOf(".") >= 0 ? (h === d || h.slice(-d.length - 1) === "." + d) : h.indexOf(d) >= 0) return m[i][1];
+    }
     return "other";
   }
   var s = source();
