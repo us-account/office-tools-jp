@@ -8,6 +8,24 @@
     } catch (e) {}
   }
   send({ e: "v", p: location.pathname.replace(/[^a-z0-9\-\/]/g, "").slice(0, 80) || "/" });
+  // どこから来たか（種類名だけ数える。URL・検索語は送らない）。同じサイト内の移動は数えない。
+  function source() {
+    var q = /[?&]utm_source=([^&#]*)/.exec(location.search);
+    if (q) {
+      var u = "";
+      try { u = decodeURIComponent(q[1]); } catch (e) { u = q[1]; }
+      return ("u_" + u.toLowerCase().replace(/[^a-z0-9_]/g, "_")).slice(0, 40);
+    }
+    var h = "";
+    try { h = new URL(document.referrer).hostname; } catch (e) {}
+    if (!h) return "direct";
+    if (h === location.hostname) return "";
+    var m = [["google", "google"], ["bing", "bing"], ["yahoo", "yahoo"], ["duckduckgo", "ddg"], ["chatgpt", "chatgpt"], ["openai", "chatgpt"], ["perplexity", "perplexity"], ["zenn.dev", "zenn"], ["qiita.com", "qiita"], ["note.com", "note"], ["threads", "threads"], ["instagram", "instagram"], ["t.co", "x"], ["x.com", "x"], ["twitter", "x"], ["facebook", "facebook"], ["github", "github"], ["booth.pm", "booth"], ["coconala", "coconala"], ["ustoolstudio.com", "ustool"], ["hatena", "hatena"], ["tsukurulog", "tsukurulog"]];
+    for (var i = 0; i < m.length; i++) if (h.indexOf(m[i][0]) >= 0) return m[i][1];
+    return "other";
+  }
+  var s = source();
+  if (s) send({ e: "r", s: s });
   document.addEventListener("click", function (ev) {
     var a = ev.target && ev.target.closest ? ev.target.closest("a[data-k]") : null;
     if (a) send({ e: "a", k: a.getAttribute("data-k").slice(0, 40) });
