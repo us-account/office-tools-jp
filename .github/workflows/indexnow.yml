@@ -1,0 +1,28 @@
+name: IndexNow
+# docs/ が変わったら Bing など IndexNow 対応の検索エンジンへページ一覧を知らせる（無料・登録不要）。
+# 鍵ファイル: docs/225185e33fc4a2ee4e557e1b96133aaa.txt（Pages では /office-tools-jp/225185e33fc4a2ee4e557e1b96133aaa.txt）
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**', 'scripts/make_sitemap.py']
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Rebuild sitemap list
+        run: python3 scripts/make_sitemap.py
+      - name: Wait for GitHub Pages to publish
+        run: sleep 90
+      - name: Send to IndexNow
+        continue-on-error: true
+        run: |
+          key=225185e33fc4a2ee4e557e1b96133aaa
+          base=https://us-account.github.io/office-tools-jp/
+          urls=$(grep -o '<loc>[^<]*</loc>' docs/sitemap.xml | sed 's/<\/\?loc>//g' | jq -R . | jq -sc .)
+          body=$(jq -nc --arg key "$key" --arg kl "${base}${key}.txt" --argjson urls "$urls" '{host:"us-account.github.io", key:$key, keyLocation:$kl, urlList:$urls}')
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST https://api.indexnow.org/indexnow -H 'Content-Type: application/json; charset=utf-8' -d "$body")
+          echo "IndexNow response: $code (200 or 202 means accepted)"
