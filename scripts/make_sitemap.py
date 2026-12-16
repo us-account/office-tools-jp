@@ -13,6 +13,8 @@ def lastmod(p):
 
 urls = []
 for p in sorted(docs.rglob("index.html")):
+    if 'http-equiv="refresh"' in p.read_text(encoding="utf-8"):  # 転送だけのページ（products/）は載せない
+        continue
     rel = p.parent.relative_to(docs).as_posix()
     loc = BASE if rel == "." else BASE + rel + "/"
     urls.append(f"  <url><loc>{loc}</loc><lastmod>{lastmod(p)}</lastmod></url>")
