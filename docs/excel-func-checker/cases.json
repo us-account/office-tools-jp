@@ -1,0 +1,22 @@
+[
+ {"f": "=SUM(A1:A10)", "want": []},
+ {"f": "=VLOOKUP(A2,商品!A:C,3,FALSE)", "want": []},
+ {"f": "=XLOOKUP(A2,B:B,C:C,\"なし\")", "want": []},
+ {"f": "=TEXTSPLIT(A1,\",\")", "want": ["ng:TEXTSPLIT"]},
+ {"f": "=_xlfn.TEXTBEFORE(A1,\"-\")", "want": ["ng:TEXTBEFORE"]},
+ {"f": "=AGGREGATE(9,6,B2:B100)", "want": ["ng:AGGREGATE"]},
+ {"f": "=PHONETIC(B2)&JIS(C2)", "want": ["ng:PHONETIC", "ng:JIS"]},
+ {"f": "=SORT(A2:C20,3,-1)", "want": ["diff:SORT"]},
+ {"f": "=SORT(A2:C20,3,1)", "want": []},
+ {"f": "=REGEXEXTRACT(A1,\"[0-9]+\")", "want": []},
+ {"f": "=REGEXEXTRACT(A1,\"[0-9]+\",1)", "want": ["diff:REGEXEXTRACT"]},
+ {"f": "=[売上2024.xlsx]Sheet1!$A$1*2", "want": ["ng:extbook"]},
+ {"f": "=SUM(A2#)", "want": ["ng:spill"]},
+ {"f": "=@A1:A10*2", "want": ["check:at"]},
+ {"f": "=SUM(売上表[金額])", "want": ["check:table"]},
+ {"f": "=MYFUNC(A1)", "want": ["unknown:MYFUNC"]},
+ {"f": "=IF(A1=\"TEXTSPLIT(x)\",1,0)", "want": []},
+ {"f": "=TEXT(A1,\"ggge年m月d日\")", "want": ["check:TEXT"]},
+ {"f": "=sumifs(C:C,A:A,\"東京\")", "want": []},
+ {"f": "=LET(x,A1*2,x+1)", "want": []}
+]

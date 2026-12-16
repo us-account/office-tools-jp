@@ -22,6 +22,7 @@ const T=[
  {id:'name-dedupe',bg:'#14463a',l1:'同じ取引先が',l2:'2行ある？',vis:sheet([['取引先名','判定'],['株式会社 山田商事',['同じ',ok]],['(株)山田商事 御中',['同じ',ok]]],{fs:36})},
  {id:'wareki',bg:'#3d2266',l1:'和暦と西暦',l2:'バラバラ？',vis:sheet([['入力','西暦'],['R6.4.1',['2024/04/01',ok]],['平成31.4.30',['2019/04/30',ok]]],{fs:36})},
  {id:'form-notify',bg:'#0e4a5c',l1:'フォーム回答',l2:'すぐ気づく？',vis:sheet([['回答','通知'],['山田様 至急',['○ 即メール',ok]],['佐藤様',['○ 即メール',ok]]],{fs:36})},
+ {id:'excel-func-checker',bg:'#1f3d1f',l1:'この関数',l2:'スプシで動く？',vis:sheet([['Excelの関数','判定'],['TEXTSPLIT',['✕ 無い→SPLIT',err]],['XLOOKUP',['○ そのまま',ok]]],{fs:34})},
  {id:'repo',bg:'#6b2f00',l1:'Excelの面倒',l2:'無料で片づく',vis:sheet([['手作業','このツール'],['名寄せ',['○ 一発',ok]],['和暦→西暦',['○ 一発',ok]]],{fs:36})},
 ];
 const page=t=>`<html><head><meta charset="utf-8">${CSS}</head><body style="margin:0;width:1200px;height:630px;background:${t.bg};color:#fff;position:relative;overflow:hidden">

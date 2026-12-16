@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Excel関数→スプレッドシート 互換チェック（無料）｜Us.Tool</title>
+<meta name="description" content="Excelの数式を貼ると、Googleスプレッドシートに無い関数（TEXTSPLIT・AGGREGATE・PHONETIC・JIS など）、引数が違う関数（SORTの-1 など）、ほかのブックへの参照を一覧にし、代わりの関数を出します。どこにも送りません。">
+<meta property="og:title" content="Excel関数→スプレッドシート 互換チェック（無料）">
+<meta property="og:description" content="Excelの数式を貼るだけで、スプレッドシートで動かない関数と代わりの関数が分かります。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://us-account.github.io/office-tools-jp/excel-func-checker/">
+<meta property="og:image" content="https://us-account.github.io/office-tools-jp/assets/og/excel-func-checker.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://us-account.github.io/office-tools-jp/assets/og/excel-func-checker.png">
+<style>
+  :root { --line:#d0d5dd; --ink:#101828; --sub:#475467; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; color: var(--ink); margin: 0; line-height: 1.7; background: #f9fafb; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .lead { color: var(--sub); margin: 0 0 20px; }
+  textarea { width: 100%; height: 200px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 10px 0 18px; }
+  button { background: #1d4ed8; color: #fff; border: 0; padding: 10px 20px; border-radius: 8px; font-size: 1rem; cursor: pointer; }
+  button.sub { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+  th { background: #f2f4f7; }
+  td.warn { color: #b54708; }
+  .note { color: var(--sub); font-size: .9rem; }
+  .next-box { background: #eff4ff; border: 1px solid #b2ccff; border-radius: 8px; padding: 12px 16px; margin-top: 16px; }
+  .next-box li { margin: 6px 0; }
+  .life { margin: 8px 0; }
+  .foot { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 28px; }
+  a { color: #1d4ed8; }
+  td.ng { color: #b42318; font-weight: 700; } td.diff, td.check { color: #b54708; font-weight: 700; } td.ok { color: #067647; }
+  .sum { font-size: 1.05rem; }
+</style>
+</head><body>
+<main>
+  <h1>Excel関数→スプレッドシート 互換チェック</h1>
+  <p class="lead">ExcelのファイルをGoogleスプレッドシートに移す前に、数式を貼ると<strong>スプレッドシートで動かない関数・引数が違う関数・ほかのブックへの参照</strong>を一覧にし、<strong>代わりの関数</strong>を出します。関数の一覧はGoogle公式の一覧（515個）と照らしています。入力はどこにも送りません。</p>
+
+  <textarea id="src" placeholder="1行に1つ、数式を貼り付けます（=から始まる形）"></textarea>
+  <div class="row">
+    <button id="run">チェックする</button>
+    <button class="sub" id="sample">見本を入れる</button>
+    <label class="note"><input type="checkbox" id="onlyBad" checked> 直す・確かめる物だけ出す</label>
+  </div>
+  <div id="result"></div>
+  <div id="next"></div>
+
+  <h2>数式をまとめて取り出すには</h2>
+  <ol>
+    <li>Excelの「数式」タブ →「数式の表示」を押すと、セルに数式が表示されます（キーなら <kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>@</kbd>。英語キーボードは <kbd>Ctrl</kbd> + <kbd>`</kbd>）。</li>
+    <li>数式の入った範囲を選んでコピーし、上の欄に貼ります（表のまま貼っても、=で始まるセルだけを調べます）。</li>
+    <li>もう一度「数式の表示」を押すと、元の表示に戻ります。</li>
+  </ol>
+
+  <div class="foot note">
+    判定の元：<a href="https://support.google.com/docs/table/25273">Googleスプレッドシートの関数リスト</a>（2026年12月16日時点）。「要確認」は動くこともあるが結果が変わりやすい物です。<br>
+    コマンドで一括処理する版（Python）：<a href="https://github.com/us-account/office-tools-jp/tree/main/excel-func-checker">GitHub</a>（MITライセンス）。マクロ（VBA）も移すなら <a href="../vba-to-gas-checker/">VBA→GAS 移行チェッカー</a>。作成：Us.Tool ／ <a data-k="p_list__gh_excelfunc_foot" href="https://ustoolstudio.com/tools/products/?utm_source=github&amp;utm_medium=tool&amp;utm_campaign=excelfunc">Us.Toolの商品一覧</a> ／ <a href="../">ほかの無料ツール</a>
+  </div>
+</main>
+<script src="../assets/hit.js?v=20261216"></script>
+<script src="../assets/products.js?v=20261216"></script>
+<script src="check.js?v=20261216"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const LABEL = { ng: "✕ 無い", diff: "△ 引数が違う", check: "？ 要確認", unknown: "？ 一覧に無い名前" };
+const NAME = { extbook: "別ブック参照", spill: "A1#", at: "@", table: "テーブル参照" };
+let R = null;
+$("run").onclick = async () => {
+  if (!R) R = await (await fetch("rules.json?v=20261216")).json();
+  const rows = ExcelFuncCheck.check($("src").value, R);
+  const bad = rows.filter(r => r.hits.length);
+  const ng = bad.filter(r => r.hits.some(h => h.level === "ng")).length;
+  let h = `<p class="sum">数式 ${rows.length} 個のうち、<strong>動かない ${ng} 個</strong>・確かめる ${bad.length - ng} 個・そのまま使える ${rows.length - bad.length} 個</p>`;
+  h += "<table><tr><th>行</th><th>数式</th><th>判定</th><th>関数・書き方</th><th>直し方</th></tr>";
+  rows.forEach(r => {
+    if (!r.hits.length) { if (!$("onlyBad").checked) h += `<tr><td>${r.line}</td><td>${esc(r.formula)}</td><td class="ok">○ そのまま</td><td></td><td></td></tr>`; return; }
+    r.hits.forEach((x, i) => { h += `<tr><td>${i ? "" : r.line}</td><td>${i ? "" : esc(r.formula)}</td><td class="${x.level === "unknown" ? "check" : x.level}">${LABEL[x.level]}</td><td>${esc(NAME[x.name] || x.name)}</td><td>${esc(x.msg)}</td></tr>`; });
+  });
+  $("result").innerHTML = rows.length ? h + "</table>" : '<p class="note">数式が見つかりません。=から始まる数式を1行に1つ貼ってください。</p>';
+  if (rows.length) UsToolProducts.render($("next"), "excelfunc", ["zenn_vba_gas", "cn_4478748"], "移したあとの数式エラーや、マクロもまとめて移すなら");
+};
+$("sample").onclick = () => { $("src").value = "=SUM(A1:A10)\n=TEXTSPLIT(A1,\",\")\n=AGGREGATE(9,6,B2:B100)\n=PHONETIC(B2)\n=SORT(A2:C20,3,-1)\n=[売上2024.xlsx]Sheet1!$A$1*2\n=XLOOKUP(A2,B:B,C:C,\"なし\")\n=TEXT(A1,\"ggge年m月d日\")"; };
+</script>
+</body>
+</html>
