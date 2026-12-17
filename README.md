@@ -13,6 +13,7 @@ Excelやスプレッドシートの「毎回手でやっている確認・変換
 ✔ MITライセンスで業務に自由に使える  
 | ツール | できること | すぐ使う |
 |---|---|---|
+| [全銀形式 振込データ チェッカー](zengin-check/) | 振込ファイル（総合振込・給与・賞与）の120バイトのずれ・小さいカナ・英小文字・全角・合計のずれを、銀行に出す前に一覧にします | [ブラウザで使う](https://us-account.github.io/office-tools-jp/zengin-check/) |
 | [Excel関数→スプレッドシート 互換チェック](excel-func-checker/) | Excelの数式を貼ると、スプレッドシートに無い関数・引数が違う関数・別ブック参照と、代わりの関数を一覧にします | [ブラウザで使う](https://us-account.github.io/office-tools-jp/excel-func-checker/) |
 | [Googleフォーム 回答通知メール](form-notify/) | フォームに回答が来たら、回答の中身つきですぐメールが届くGASを作ります（「至急」の時だけ等の条件つきも可） | [ブラウザで作る](https://us-account.github.io/office-tools-jp/form-notify/) |
 | [和暦⇔西暦 一括変換](wareki/) | 令和・平成・R6.4.1・2024/4/1 などが混ざった日付の列を、西暦・和暦・略号にそろえます | [ブラウザで使う](https://us-account.github.io/office-tools-jp/wareki/) |

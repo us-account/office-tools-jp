@@ -23,12 +23,13 @@ const T=[
  {id:'wareki',bg:'#3d2266',l1:'和暦と西暦',l2:'バラバラ？',vis:sheet([['入力','西暦'],['R6.4.1',['2024/04/01',ok]],['平成31.4.30',['2019/04/30',ok]]],{fs:36})},
  {id:'form-notify',bg:'#0e4a5c',l1:'フォーム回答',l2:'すぐ気づく？',vis:sheet([['回答','通知'],['山田様 至急',['○ 即メール',ok]],['佐藤様',['○ 即メール',ok]]],{fs:36})},
  {id:'excel-func-checker',bg:'#1f3d1f',l1:'この関数',l2:'スプシで動く？',vis:sheet([['Excelの関数','判定'],['TEXTSPLIT',['✕ 無い→SPLIT',err]],['XLOOKUP',['○ そのまま',ok]]],{fs:34})},
+ {id:'zengin-check',bg:'#4a1d3a',tag:'無料・入れるだけ',l1:'振込データ',l2:'弾かれる？',vis:sheet([['受取人名','判定'],['ｷｮｳｺ ｼｮｳｼﾞ',['✕ ｮ→ﾖ',err]],['ﾔﾏﾀﾞ ﾀﾛｳ',['○ OK',ok]]],{fs:36})},
  {id:'repo',bg:'#6b2f00',l1:'Excelの面倒',l2:'無料で片づく',vis:sheet([['手作業','このツール'],['名寄せ',['○ 一発',ok]],['和暦→西暦',['○ 一発',ok]]],{fs:36})},
 ];
 const page=t=>`<html><head><meta charset="utf-8">${CSS}</head><body style="margin:0;width:1200px;height:630px;background:${t.bg};color:#fff;position:relative;overflow:hidden">
  <div style="position:absolute;left:56px;top:40px;font-family:${H};font-size:104px;line-height:1.22;white-space:nowrap">${t.l1}<br><span style="color:${Y}">${t.l2}</span></div>
  <div style="position:absolute;right:50px;bottom:44px;transform:rotate(1.5deg)">${t.vis}</div>
- <div style="position:absolute;left:60px;bottom:52px;font-family:${B};font-weight:800;font-size:42px;color:${Y}">無料・貼るだけ</div>
+ <div style="position:absolute;left:60px;bottom:52px;font-family:${B};font-weight:800;font-size:42px;color:${Y}">${t.tag||'無料・貼るだけ'}</div>
 </body></html>`;
 (async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1200,height:630}});
  for(const t of T){fs.writeFileSync('/tmp/ogp/page.html',page(t));await p.goto('file:///tmp/ogp/page.html',{waitUntil:'networkidle'});await p.evaluate(()=>document.fonts.ready);await p.screenshot({path:`${OUT}/${t.id}.png`});}
