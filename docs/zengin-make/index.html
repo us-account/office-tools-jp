@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Excelから全銀形式の振込ファイル作成（無料）｜Us.Tool</title>
+<meta name="description" content="Excelの振込先一覧（銀行番号・支店番号・口座・名前・金額）を貼ると、銀行に出す全銀形式（総合振込・給与・賞与）のファイルを作ります。ひらがな・全角カナ・小さいカナは半角に自動で直します。どこにも送りません。">
+<meta property="og:title" content="Excelから全銀形式の振込ファイル作成（無料）">
+<meta property="og:description" content="振込先の一覧を貼るだけで、銀行に出せる全銀形式のファイルができます。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://us-account.github.io/office-tools-jp/zengin-make/">
+<meta property="og:image" content="https://us-account.github.io/office-tools-jp/assets/og/zengin-make.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://us-account.github.io/office-tools-jp/assets/og/zengin-make.png">
+<style>
+  :root { --line:#d0d5dd; --ink:#101828; --sub:#475467; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; color: var(--ink); margin: 0; line-height: 1.7; background: #f9fafb; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .lead { color: var(--sub); margin: 0 0 20px; }
+  textarea { width: 100%; height: 200px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 10px 0 18px; }
+  button { background: #1d4ed8; color: #fff; border: 0; padding: 10px 20px; border-radius: 8px; font-size: 1rem; cursor: pointer; }
+  button.sub { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+  th { background: #f2f4f7; }
+  td.warn { color: #b54708; }
+  .note { color: var(--sub); font-size: .9rem; }
+  .next-box { background: #eff4ff; border: 1px solid #b2ccff; border-radius: 8px; padding: 12px 16px; margin-top: 16px; }
+  .next-box li { margin: 6px 0; }
+  .life { margin: 8px 0; }
+  .foot { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 28px; }
+  a { color: #1d4ed8; }
+  td.ng { color: #b42318; font-weight: 700; } td.diff, td.check { color: #b54708; font-weight: 700; } td.ok { color: #067647; }
+  .sum { font-size: 1.05rem; }
+  .drop { border: 2px dashed #98a2b3; border-radius: 10px; padding: 26px; text-align: center; background: #fff; cursor: pointer; }
+  .drop.on { background: #eff4ff; border-color: #1d4ed8; }
+  .form { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin-bottom: 12px; }
+  .form label { font-size: .85rem; color: var(--sub); display: block; }
+  .form input, .form select { width: 100%; padding: 7px; border: 1px solid var(--line); border-radius: 6px; font-size: .95rem; }
+</style>
+</head><body>
+<main>
+  <h1>Excelから全銀形式の振込ファイル作成</h1>
+  <p class="lead">Excelの振込先一覧を貼ると、銀行やネットバンキングに出す<strong>全銀形式のファイル</strong>（総合振込・給与・賞与）を作ります。<strong>ひらがな・全角カナ・小さいカナ・英小文字</strong>は、全銀で使える半角に自動で直します。作ったファイルは<a href="../zengin-check/">全銀チェッカー</a>と同じ判定で確かめてから保存します。入力はどこにも送りません。</p>
+
+  <div class="form">
+    <div><label>種別</label><select id="kind"><option value="21">総合振込（21）</option><option value="11">給与振込（11）</option><option value="12">賞与振込（12）</option></select></div>
+    <div><label>依頼人コード（銀行の指定・10桁）</label><input id="code" placeholder="0000012345"></div>
+    <div><label>依頼人名（カナ）</label><input id="name" placeholder="ユーエス．ツール"></div>
+    <div><label>振込指定日（月日4桁）</label><input id="date" placeholder="1225"></div>
+    <div><label>仕向の銀行番号（任意）</label><input id="bank" placeholder="0001"></div>
+    <div><label>仕向の支店番号（任意）</label><input id="branch" placeholder="001"></div>
+    <div><label>依頼人の預金種目（任意）</label><select id="shumoku"><option value="">-</option><option>普通</option><option>当座</option></select></div>
+    <div><label>依頼人の口座番号（任意）</label><input id="account" placeholder="1234567"></div>
+  </div>
+  <p class="note">一覧の列の順：<strong>銀行番号・支店番号・預金種目（普通/当座/貯蓄）・口座番号・受取人名（カナ）・金額</strong>（その後に銀行名・支店名を付けてもよい）。Excelで範囲をコピーしてそのまま貼れます。1行目の見出しは飛ばします。</p>
+  <textarea id="src" placeholder="0005	123	普通	1234567	ヤマダ　タロウ	10000"></textarea>
+  <div class="row">
+    <button id="run">ファイルを作る</button>
+    <button class="sub" id="sample">見本を入れる</button>
+    <label class="note"><input type="checkbox" id="nonl"> 改行を入れない（銀行の指定がある時だけ）</label>
+  </div>
+  <div id="result"></div>
+  <div id="next"></div>
+
+  <div class="foot note">
+    形式の元：全銀協の総合振込・給与振込・賞与振込のレコード形式。使える文字や依頼人コード・仕向の欄の要否は金融機関ごとに違うことがあるので、初回は出す先の手引きで確かめてください。漢字の名前は直せないので、カナで入れてください（株式会社は「ｶ)」、有限会社は「ﾕ)」のように書くことが多い）。<br>
+    コマンドで一括処理する版（Python）：<a href="https://github.com/us-account/office-tools-jp/tree/main/zengin-make">GitHub</a>（MITライセンス）。作成：Us.Tool ／ <a data-k="p_list__gh_zenginmake_foot" href="https://ustoolstudio.com/tools/products/?utm_source=github&amp;utm_medium=tool&amp;utm_campaign=zenginmake">Us.Toolの商品一覧</a> ／ <a href="../">ほかの無料ツール</a>
+  </div>
+</main>
+<script src="../assets/hit.js?v=20261218"></script>
+<script src="../assets/products.js?v=20261218"></script>
+<script src="make.js?v=20261218"></script>
+<script src="../zengin-check/check.js?v=20261218"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let S = null;
+$("run").onclick = async () => {
+  if (!S) S = await (await fetch("../zengin-check/spec.json?v=20261218")).json();
+  const conf = {}; ["kind", "code", "name", "date", "bank", "branch", "shumoku", "account"].forEach(k => conf[k] = $(k).value);
+  const r = ZenginMake.make(conf, $("src").value);
+  if (r.errors.length) {
+    $("result").innerHTML = `<p class="sum"><strong>直す所が ${r.errors.length} 個</strong>あるので、まだファイルは作っていません。</p><table><tr><th>どこ</th><th>直し方</th></tr>` +
+      r.errors.map(e => `<tr><td>${e.row ? e.row + "行目" : "上の設定"}</td><td class="ng">${esc(e.msg)}</td></tr>`).join("") + "</table>";
+    return;
+  }
+  const bytes = ZenginMake.toBytes(r.records, !$("nonl").checked), chk = ZenginCheck.check(bytes, S);
+  const url = URL.createObjectURL(new Blob([bytes], { type: "application/octet-stream" }));
+  const fname = "zengin_" + conf.kind + "_" + conf.date + ".txt";
+  let h = `<p class="sum">振込 ${r.count} 件・合計 ${r.amount.toLocaleString()} 円のファイルができました。チェッカーの判定：${chk.issues.length ? "<strong>確かめる所 " + chk.issues.length + " 個</strong>" : "問題なし"}</p>`;
+  h += `<p><a class="dl" href="${url}" download="${fname}"><button>${fname} を保存する</button></a></p>`;
+  h += "<table><tr><th>何件目</th><th>中身（受取人名は半角に直した後）</th></tr>" + r.records.map((x, i) => `<tr><td>${i + 1}</td><td><code>${esc(x.replace(/\s+$/, ""))}</code></td></tr>`).join("") + "</table>";
+  $("result").innerHTML = h;
+  UsToolProducts.render($("next"), "zenginmake", ["cn_4461891", "booth_tenki"], "振込や請求の作業そのものを自動にするなら");
+};
+$("sample").onclick = () => {
+  $("code").value = "0000012345"; $("name").value = "ユーエス．ツール"; $("date").value = "1225";
+  $("src").value = "銀行番号\t支店番号\t種目\t口座番号\t受取人名\t金額\n0005\t123\t普通\t1234567\tやまだ　たろう\t10,000\n0009\t456\t当座\t7654321\tカ）キョウコショウジ\t55000";
+};
+</script>
+</body>
+</html>
