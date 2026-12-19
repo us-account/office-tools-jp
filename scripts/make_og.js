@@ -25,6 +25,7 @@ const T=[
  {id:'excel-func-checker',bg:'#1f3d1f',l1:'この関数',l2:'スプシで動く？',vis:sheet([['Excelの関数','判定'],['TEXTSPLIT',['✕ 無い→SPLIT',err]],['XLOOKUP',['○ そのまま',ok]]],{fs:34})},
  {id:'zengin-check',bg:'#4a1d3a',tag:'無料・入れるだけ',l1:'振込データ',l2:'弾かれる？',vis:sheet([['受取人名','判定'],['ｷｮｳｺ ｼｮｳｼﾞ',['✕ ｮ→ﾖ',err]],['ﾔﾏﾀﾞ ﾀﾛｳ',['○ OK',ok]]],{fs:36})},
  {id:'zengin-make',bg:'#0b3b4f',l1:'振込ファイル',l2:'手で作ってる？',vis:sheet([['一覧の名前','全銀'],['やまだ たろう',['ﾔﾏﾀﾞ ﾀﾛｳ',ok]],['キョウコ',['ｷﾖｳｺ',ok]]],{fs:36})},
+ {id:'vba-extract',bg:'#2d2a6e',tag:'無料・入れるだけ',l1:'マクロの中身',l2:'開かず見る',vis:sheet([['モジュール','取り出し'],['Module1.bas',['○ 120行',ok]],['ThisWorkbook',['○ 15行',ok]]],{fs:36})},
  {id:'repo',bg:'#6b2f00',l1:'Excelの面倒',l2:'無料で片づく',vis:sheet([['手作業','このツール'],['名寄せ',['○ 一発',ok]],['和暦→西暦',['○ 一発',ok]]],{fs:36})},
 ];
 const page=t=>`<html><head><meta charset="utf-8">${CSS}</head><body style="margin:0;width:1200px;height:630px;background:${t.bg};color:#fff;position:relative;overflow:hidden">

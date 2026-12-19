@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Excelマクロ（VBA）を開かずに取り出す（無料）｜Us.Tool</title>
+<meta name="description" content=".xlsm・.xlam・.xlsb・.xls を入れると、マクロを開かず（実行せず）にVBAのモジュールを全部取り出します。Excelの信頼の設定を変えずに、Excelの無いPCやMacでも使えます。ファイルはどこにも送りません。">
+<meta property="og:title" content="Excelマクロ（VBA）を開かずに取り出す（無料）">
+<meta property="og:description" content=".xlsm を入れるだけで、マクロを実行せずにVBAのコードを全部取り出せます。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://us-account.github.io/office-tools-jp/vba-extract/">
+<meta property="og:image" content="https://us-account.github.io/office-tools-jp/assets/og/vba-extract.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://us-account.github.io/office-tools-jp/assets/og/vba-extract.png">
+<style>
+  :root { --line:#d0d5dd; --ink:#101828; --sub:#475467; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; color: var(--ink); margin: 0; line-height: 1.7; background: #f9fafb; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .lead { color: var(--sub); margin: 0 0 20px; }
+  textarea { width: 100%; height: 200px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 10px 0 18px; }
+  button { background: #1d4ed8; color: #fff; border: 0; padding: 10px 20px; border-radius: 8px; font-size: 1rem; cursor: pointer; }
+  button.sub { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+  th { background: #f2f4f7; }
+  td.warn { color: #b54708; }
+  .note { color: var(--sub); font-size: .9rem; }
+  .next-box { background: #eff4ff; border: 1px solid #b2ccff; border-radius: 8px; padding: 12px 16px; margin-top: 16px; }
+  .next-box li { margin: 6px 0; }
+  .life { margin: 8px 0; }
+  .foot { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 28px; }
+  a { color: #1d4ed8; }
+  td.ng { color: #b42318; font-weight: 700; } td.diff, td.check { color: #b54708; font-weight: 700; } td.ok { color: #067647; }
+  .sum { font-size: 1.05rem; }
+  .drop { border: 2px dashed #98a2b3; border-radius: 10px; padding: 26px; text-align: center; background: #fff; cursor: pointer; }
+  .drop.on { background: #eff4ff; border-color: #1d4ed8; }
+  .mod { background: #fff; border: 1px solid var(--line); border-radius: 8px; margin: 10px 0; }
+  .mod summary { padding: 8px 12px; cursor: pointer; font-weight: 700; }
+  .mod pre { margin: 0; padding: 12px; background: #0b1220; color: #e5e7eb; overflow: auto; max-height: 360px; font-size: 12.5px; border-radius: 0 0 8px 8px; }
+</style>
+</head><body>
+<main>
+  <h1>Excelマクロ（VBA）を開かずに取り出す</h1>
+  <p class="lead"><strong>.xlsm・.xlam・.xlsb・.xls</strong> を入れると、マクロを<strong>開かず・実行せず</strong>に、VBAのモジュール（標準モジュール・シート・ThisWorkbook・クラス）のコードを全部取り出します。Excelの「VBAプロジェクトへのアクセスを信頼する」を変える必要はなく、Excelの無いPCやMacでも使えます。ファイルはこのページの中だけで読み、どこにも送りません。</p>
+
+  <label class="drop" id="drop">ここにExcelファイルを置く（またはクリックして選ぶ）<input type="file" id="file" hidden accept=".xlsm,.xlam,.xlsb,.xls,.bin"></label>
+  <div class="row">
+    <button class="sub" id="sample">見本の .xlsm で試す</button>
+  </div>
+  <div id="result"></div>
+  <div id="next"></div>
+
+  <h2>こんな時に</h2>
+  <ul>
+    <li>前任者のマクロの中身を、全部まとめて読みたい・残しておきたい</li>
+    <li>GoogleスプレッドシートのGASに移す前に、移せない書き方がないか調べたい（取り出したら<a href="../vba-to-gas-checker/">VBA→GAS 移行チェッカー</a>へそのまま送れます）</li>
+    <li>知らない人から届いたExcelのマクロを、実行せずに中身だけ見たい</li>
+  </ul>
+
+  <div class="foot note">
+    形式の元：Microsoft の [MS-CFB]（複合ファイル）と [MS-OVBA]（VBAの保存形式・圧縮）。ファイル自体にパスワードがかかった物（開く時にパスワードを聞かれる物）は読めません。フォームの画面（.frx）は取り出しません。<br>
+    コマンドで一括処理する版（Python）：<a href="https://github.com/us-account/office-tools-jp/tree/main/vba-extract">GitHub</a>（MITライセンス）。作成：Us.Tool ／ <a data-k="p_list__gh_vbaextract_foot" href="https://ustoolstudio.com/tools/products/?utm_source=github&amp;utm_medium=tool&amp;utm_campaign=vbaextract">Us.Toolの商品一覧</a> ／ <a href="../">ほかの無料ツール</a>
+  </div>
+</main>
+<script src="../assets/hit.js?v=20261219"></script>
+<script src="../assets/products.js?v=20261219"></script>
+<script src="extract.js?v=20261219"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const inflateRaw = async b => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
+let mods = [];
+async function run(buf, name) {
+  try { mods = await VbaExtract.extract(new Uint8Array(buf), inflateRaw); }
+  catch (e) { $("result").innerHTML = `<p class="sum"><strong>取り出せませんでした：</strong>${esc(e.message)}</p>`; return; }
+  const lines = mods.reduce((n, m) => n + m.code.split("\n").length, 0);
+  let h = `<p class="sum">${esc(name)}：モジュール ${mods.length} 個・${lines.toLocaleString()} 行を取り出しました。</p>`;
+  h += `<div class="row"><button id="toCheck">VBA→GAS 移行チェッカーで調べる</button><button class="sub" id="copyAll">全部コピー</button><button class="sub" id="dlAll">全部を1つのテキストで保存</button></div>`;
+  mods.forEach((m, i) => { h += `<details class="mod"${i < 2 ? " open" : ""}><summary>${esc(m.name)}.${m.type}（${m.code.split("\n").length} 行） <a href="#" data-i="${i}" class="dl">保存</a></summary><pre>${esc(m.code)}</pre></details>`; });
+  $("result").innerHTML = h;
+  const all = () => mods.map(m => `' ===== ${m.name}.${m.type} =====\n${m.code}`).join("\n");
+  const save = (text, fname) => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + text], { type: "text/plain" })); a.download = fname; a.click(); };
+  $("toCheck").onclick = () => { sessionStorage.setItem("vba_extract", all()); location.href = "../vba-to-gas-checker/"; };
+  $("copyAll").onclick = () => { navigator.clipboard.writeText(all()); $("copyAll").textContent = "コピーしました"; };
+  $("dlAll").onclick = () => save(all(), name.replace(/\.[^.]+$/, "") + "_vba.txt");
+  document.querySelectorAll("a.dl").forEach(a => a.onclick = e => { e.preventDefault(); const m = mods[+a.dataset.i]; save(m.code, m.name + "." + m.type); });
+  UsToolProducts.render($("next"), "vbaextract", ["zenn_vba_gas", "cn_4463980"], "取り出したマクロをGASに移すなら");
+}
+const readFile = f => { const r = new FileReader(); r.onload = () => run(r.result, f.name); r.readAsArrayBuffer(f); };
+$("file").onchange = e => e.target.files[0] && readFile(e.target.files[0]);
+const d = $("drop");
+d.addEventListener("dragover", e => { e.preventDefault(); d.classList.add("on"); });
+d.addEventListener("dragleave", () => d.classList.remove("on"));
+d.addEventListener("drop", e => { e.preventDefault(); d.classList.remove("on"); e.dataTransfer.files[0] && readFile(e.dataTransfer.files[0]); });
+$("sample").onclick = async () => run(await (await fetch("sample.xlsm?v=20261219")).arrayBuffer(), "見本.xlsm");
+</script>
+</body>
+</html>

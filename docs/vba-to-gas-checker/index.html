@@ -52,6 +52,7 @@
     <label class="sub">またはファイルを選ぶ: <input type="file" id="files" multiple accept=".bas,.cls,.frm,.txt,.vba"></label>
     <button class="sub" id="sample">見本を入れる</button>
   </div>
+  <p class="sub">コードを1つずつ取り出すのが面倒なら、<a href="../vba-extract/">Excelマクロ取り出し</a>で .xlsm から全部取り出して、そのままここに送れます。</p>
 
   <div id="result"></div>
   <div id="next"></div>
@@ -160,6 +161,9 @@ document.getElementById("files").onchange = async e => {
   render(results);
 };
 document.getElementById("sample").onclick = () => { document.getElementById("code").value = SAMPLE; };
+// 「Excelマクロ取り出し」から来た時は、取り出したコードを入れてすぐ調べる
+const fromExtract = sessionStorage.getItem("vba_extract");
+if (fromExtract) { sessionStorage.removeItem("vba_extract"); document.getElementById("code").value = fromExtract; document.getElementById("run").click(); }
 loadRules();
 </script>
 </body>
