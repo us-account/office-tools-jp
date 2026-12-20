@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="robots" content="noindex"><title>画像の表示（Social preview の登録用）</title>
+<style>html,body{margin:0;height:100%;overflow:hidden}body{display:flex;align-items:center;justify-content:center}img{width:100vw;height:100vh;object-fit:contain}</style></head>
+<body><img id="i" alt="">
+<script>
+// ?i=画像のURL&bg=地の色（16進） で、画像を画面いっぱいに出す（GitHub の Social preview に登録する画像を画面から取るため）
+const q = new URLSearchParams(location.search);
+const ok = /^https:\/\/us-account\.github\.io\//.test(q.get("i") || "");
+if (ok) document.getElementById("i").src = q.get("i");
+document.body.style.background = "#" + (q.get("bg") || "000").replace(/[^0-9a-fA-F]/g, "").slice(0, 6);
+</script></body></html>
