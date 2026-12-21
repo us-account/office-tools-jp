@@ -1,0 +1,23 @@
+{
+  "source": "Apps Script リファレンス各クラスの Authorization 欄・Simple triggers・Installable triggers・Quotas（2026年12月21日確認）",
+  "services": [
+    {"id": "sheets", "name": "SpreadsheetApp", "re": "\\bSpreadsheetApp\\b", "scope": "spreadsheets", "current": "spreadsheets.currentonly", "other": "\\bSpreadsheetApp\\.(openById|openByUrl|open|create)\\(", "what": "すべてのスプレッドシートを見る・編集する・作る・消す", "level": "normal"},
+    {"id": "docs", "name": "DocumentApp", "re": "\\bDocumentApp\\b", "scope": "documents", "current": "documents.currentonly", "other": "\\bDocumentApp\\.(openById|openByUrl|create)\\(", "what": "すべてのドキュメントを見る・編集する・作る・消す", "level": "normal"},
+    {"id": "slides", "name": "SlidesApp", "re": "\\bSlidesApp\\b", "scope": "presentations", "current": "presentations.currentonly", "other": "\\bSlidesApp\\.(openById|openByUrl|create)\\(", "what": "すべてのスライドを見る・編集する・作る・消す", "level": "normal"},
+    {"id": "forms", "name": "FormApp", "re": "\\bFormApp\\b", "scope": "forms", "current": "forms.currentonly", "other": "\\bFormApp\\.(openById|openByUrl|create)\\(", "what": "すべてのフォームを見る・編集する・作る・消す", "level": "normal"},
+    {"id": "drive", "name": "DriveApp", "re": "\\bDriveApp\\b", "scope": "drive", "what": "Googleドライブのすべてのファイルを見る・編集する・作る・消す", "level": "restricted"},
+    {"id": "gmail", "name": "GmailApp", "re": "\\bGmailApp\\b", "scope": "https://mail.google.com/", "what": "Gmailのすべてのメールを読む・送る・消す", "level": "restricted"},
+    {"id": "mail", "name": "MailApp", "re": "\\bMailApp\\b", "scope": "script.send_mail", "what": "あなたの名前でメールを送る", "level": "normal"},
+    {"id": "fetch", "name": "UrlFetchApp", "re": "\\bUrlFetchApp\\b", "scope": "script.external_request", "what": "外部のサービスに接続する", "level": "normal"},
+    {"id": "calendar", "name": "CalendarApp", "re": "\\bCalendarApp\\b", "scope": "calendar", "what": "すべてのカレンダーの予定を見る・編集する・消す", "level": "normal"},
+    {"id": "groups", "name": "GroupsApp", "re": "\\bGroupsApp\\b", "scope": "groups", "what": "Googleグループを見る・管理する", "level": "normal"},
+    {"id": "scriptapp", "name": "ScriptApp（トリガー）", "re": "\\bScriptApp\\.(newTrigger|getProjectTriggers|getUserTriggers|deleteTrigger)\\b", "scope": "script.scriptapp", "what": "ユーザーがいない時にこのスクリプトを動かす（トリガー）", "level": "normal"},
+    {"id": "ui", "name": "画面（getUi）", "re": "\\.getUi\\(\\)|\\.(showSidebar|showModalDialog|showModelessDialog)\\(", "scope": "script.container.ui", "what": "シートなどの中に画面（メニュー・ダイアログ）を出す", "level": "normal"},
+    {"id": "email", "name": "Session（メールアドレス）", "re": "\\bSession\\.(getActiveUser|getEffectiveUser)\\(", "scope": "userinfo.email", "what": "あなたのメールアドレスを見る", "level": "normal"}
+  ],
+  "advanced": "\\b(Drive|Gmail|Sheets|Calendar|Docs|Slides|AdminDirectory|People|Tasks|YouTube|Analytics)\\.(Files|Drives|Permissions|Users|Spreadsheets|Events|Calendars|Documents|Presentations|People|Tasks|Tasklists|Videos|Data)\\b",
+  "notInSimple": ["gmail", "mail", "fetch", "drive", "calendar", "groups", "scriptapp", "email"],
+  "driveWrite": "\\.(createFile|createFolder|createShortcut|setTrashed|setContent|makeCopy|moveTo|addEditor|addEditors|addViewer|addViewers|removeEditor|removeViewer|setSharing|setOwner|setName|setDescription|setStarred|addFile|addFolder|removeFile|removeFolder)\\(",
+  "simple": ["onOpen", "onEdit", "onSelectionChange", "onInstall", "doGet", "doPost"],
+  "minutes": [1, 5, 10, 15, 30]
+}

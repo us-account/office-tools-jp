@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GASの権限・トリガー 一覧チェック（無料）｜許可画面の中身と止まる理由が分かる｜Us.Tool</title>
+<meta name="description" content="Google Apps Script（GAS）のコードを貼ると、実行の時に許可画面で聞かれる権限（スコープ）と、onEdit・時間で動くトリガーを一覧にします。単純トリガーでメールが送れない、everyMinutes(20) でエラーなど、よくあるつまずきも指摘。コードはどこにも送りません。">
+<meta property="og:title" content="GASの権限・トリガー 一覧チェック（無料）">
+<meta property="og:description" content="GASのコードを貼るだけで、許可画面で聞かれる権限と、トリガーが動かない理由が分かります。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://us-account.github.io/office-tools-jp/gas-scope-check/">
+<meta property="og:image" content="https://us-account.github.io/office-tools-jp/assets/og/gas-scope-check.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://us-account.github.io/office-tools-jp/assets/og/gas-scope-check.png">
+<style>
+  :root { --line:#d0d5dd; --ink:#101828; --sub:#475467; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; color: var(--ink); margin: 0; line-height: 1.7; background: #f9fafb; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .lead { color: var(--sub); margin: 0 0 20px; }
+  textarea { width: 100%; height: 200px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 10px 0 18px; }
+  button { background: #1d4ed8; color: #fff; border: 0; padding: 10px 20px; border-radius: 8px; font-size: 1rem; cursor: pointer; }
+  button.sub { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+  th { background: #f2f4f7; }
+  td.warn { color: #b54708; }
+  .note { color: var(--sub); font-size: .9rem; }
+  .next-box { background: #eff4ff; border: 1px solid #b2ccff; border-radius: 8px; padding: 12px 16px; margin-top: 16px; }
+  .next-box li { margin: 6px 0; }
+  .life { margin: 8px 0; }
+  .foot { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 28px; }
+  a { color: #1d4ed8; }
+  td.ng { color: #b42318; font-weight: 700; } td.diff, td.check { color: #b54708; font-weight: 700; } td.ok { color: #067647; }
+  .sum { font-size: 1.05rem; }
+  .drop { border: 2px dashed #98a2b3; border-radius: 10px; padding: 26px; text-align: center; background: #fff; cursor: pointer; }
+  .drop.on { background: #eff4ff; border-color: #1d4ed8; }
+  .mod { background: #fff; border: 1px solid var(--line); border-radius: 8px; margin: 10px 0; }
+  .mod summary { padding: 8px 12px; cursor: pointer; font-weight: 700; }
+  .mod pre { margin: 0; padding: 12px; background: #0b1220; color: #e5e7eb; overflow: auto; max-height: 360px; font-size: 12.5px; border-radius: 0 0 8px 8px; }
+  td.restricted { color: #b42318; font-weight: 700; } td.normal { color: #344054; } td.narrow { color: #067647; font-weight: 700; }
+  .adv { color: #1d4ed8; font-size: .9rem; }
+  code { background: #f2f4f7; padding: 0 4px; border-radius: 4px; }
+</style>
+</head><body>
+<main>
+  <h1>GASの権限・トリガー 一覧チェック</h1>
+  <p class="lead">Google Apps Script（GAS）のコードを貼ると、<strong>実行の時に許可画面で聞かれる権限</strong>と、<strong>仕掛けてあるトリガー</strong>（onEdit・時間で動く物など）を一覧にします。「単純トリガーからメールが送れない」「everyMinutes(20) でエラー」「同じトリガーが2つできて2回ずつ動く」など、よくあるつまずきも指摘します。コードはこのページの中だけで調べ、どこにも送りません。</p>
+
+  <label for="code"><strong>GASのコード</strong>（.gs を全部貼る。ファイルが複数なら続けて貼る）</label>
+  <textarea id="code" placeholder="function onEdit(e) { ... }"></textarea>
+  <details style="margin-top:8px"><summary>appsscript.json も比べる（任意）</summary>
+    <textarea id="man" style="height:120px" placeholder='{ "oauthScopes": [ ... ] }'></textarea>
+  </details>
+  <div class="row">
+    <button id="go">調べる</button>
+    <button class="sub" id="sample">見本で試す</button>
+  </div>
+  <div id="result"></div>
+  <div id="next"></div>
+
+  <h2>こんな時に</h2>
+  <ul>
+    <li>許可画面に「Gmailのすべてのメール」「ドライブのすべてのファイル」と出て、使う人に止められた・自分でも不安</li>
+    <li>onEdit に書いたメール送信が動かない</li>
+    <li>時間で動くはずのトリガーが動かない・2回ずつ動く</li>
+    <li>マクロ（VBA）をGASに移したあと、権限とトリガーをまとめて見直したい（移す前の確認は <a href="../vba-to-gas-checker/">VBA→GAS 移行チェッカー</a>）</li>
+  </ul>
+
+  <h2>見る所</h2>
+  <table>
+    <tr><th>出る物</th><th>意味</th></tr>
+    <tr><td class="restricted">とても広い</td><td>Gmail全体・ドライブ全体の権限。Googleが「制限付き」に分けている物で、ほかの人に配る時は止められやすい。狭める方法があれば出します</td></tr>
+    <tr><td class="normal">ふつう</td><td>スプレッドシート・メール送信・外部への接続など</td></tr>
+    <tr><td class="narrow">このファイルだけ</td><td><code>/** @OnlyCurrentDoc */</code> で、開いているファイルだけに狭まっている</td></tr>
+  </table>
+  <p class="note">単純トリガー（関数名が onOpen・onEdit など）は、許可が要る処理（メール・ほかのファイル・外部への接続など）を使えず、30秒までしか動けません。Webアプリの doGet・doPost はこの制限がありません。トリガーは1人1スクリプト20個まで、トリガーで動く時間の合計は1日90分まで（無料のGoogleアカウント。Google Workspace は6時間）です。</p>
+
+  <div class="foot note">
+    元にした資料：Google の Apps Script リファレンス（各クラスの Authorization 欄）、Simple triggers・Installable triggers・Quotas の説明（2026年12月21日に確認）。コードの読み方は簡単な物なので、変数に入れたサービス（<code>const g = GmailApp</code> の後の <code>g.search</code> など）は「送るだけ」の判定で見落とすことがあります。<br>
+    コマンドで使う版（Python）：<a href="https://github.com/us-account/office-tools-jp/tree/main/gas-scope-check">GitHub</a>（MITライセンス）。作成：Us.Tool ／ <a data-k="p_list__gh_gasscope_foot" href="https://ustoolstudio.com/tools/products/?utm_source=github&amp;utm_medium=tool&amp;utm_campaign=gasscope">Us.Toolの商品一覧</a> ／ <a href="../">ほかの無料ツール</a>
+  </div>
+</main>
+<script src="../assets/hit.js?v=20261221"></script>
+<script src="../assets/products.js?v=20261221"></script>
+<script src="check.js?v=20261221"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const LV = { restricted: "とても広い", normal: "ふつう", narrow: "このファイルだけ", ng: "直す", check: "要確認" };
+const EV = { time: "時間で", onEdit: "編集した時", onChange: "変更した時", onFormSubmit: "フォーム送信の時", onOpen: "開いた時", onEventUpdated: "予定が変わった時", onSelectionChange: "選んだセルが変わった時", onInstall: "アドオンを入れた時", doGet: "Webアプリを開いた時", doPost: "Webアプリに送られた時" };
+let R = null;
+const SAMPLE = "// 見本：申込シートに行が増えたら担当にメールし、毎朝まとめを送る\nfunction onEdit(e) {\n  const sh = e.range.getSheet();\n  if (sh.getName() !== '申込') return;\n  notify(sh.getLastRow());   // ← 単純トリガーからメールは送れない\n}\n\nfunction notify(row) {\n  GmailApp.sendEmail('tantou@example.com', '新しい申込', row + '行目に申込があります');\n}\n\nfunction setup() {\n  ScriptApp.newTrigger('dailyReport').timeBased().atHour(8).create();\n  ScriptApp.newTrigger('dailyReprot').timeBased().everyMinutes(20).create();\n}\n\nfunction dailyReport() {\n  const ss = SpreadsheetApp.getActiveSpreadsheet();\n  const files = DriveApp.getFilesByName('まとめ');\n  const res = UrlFetchApp.fetch('https://example.com/api');\n  MailApp.sendEmail('boss@example.com', '毎朝のまとめ', ss.getName());\n}\n";
+async function run() {
+  R = R || await (await fetch("rules.json?v=20261221")).json();
+  const r = GasScopeCheck.check($("code").value, $("man").value, R);
+  const ng = r.triggers.reduce((n, t) => n + t.issues.filter(i => i.level === "ng").length, 0) + r.issues.filter(i => i.level === "ng").length;
+  const wide = r.scopes.filter(s => s.level === "restricted").length;
+  let h = `<p class="sum">権限 ${r.scopes.length} 個（とても広い ${wide} 個）・トリガー ${r.triggers.length} 個・直す所 ${ng} か所</p>`;
+  h += "<h3>許可画面で聞かれる権限</h3>";
+  if (!r.scopes.length) h += "<p>ありません（許可は聞かれません）。</p>";
+  else h += "<table><tr><th>広さ</th><th>できてしまうこと</th><th>行</th></tr>" + r.scopes.map(s => `<tr><td class="${s.level}">${LV[s.level]}</td><td>${esc(s.what)}<br><span class="note">${esc(s.scope)}</span>${s.advice ? `<br><span class="adv">→ ${esc(s.advice)}</span>` : ""}</td><td>${s.lines.join(", ")}</td></tr>`).join("") + "</table>";
+  h += "<h3>トリガー</h3>";
+  if (!r.triggers.length) h += "<p>ありません。</p>";
+  else h += "<table><tr><th>種類</th><th>動く関数・いつ</th><th>指摘</th></tr>" + r.triggers.map(t => `<tr><td>${t.kind === "simple" ? "単純" : "インストール型"}</td><td>${esc(t.handler || "（読めない）")}（${t.line}行目）<br>${esc(EV[t.event] || t.event || "不明")} ${esc(t.detail)}</td><td class="${t.issues.length ? t.issues[0].level : "ok"}">${t.issues.length ? t.issues.map(i => "[" + LV[i.level] + "] " + esc(i.msg)).join("<br>") : "なし"}</td></tr>`).join("") + "</table>";
+  if (r.issues.length) h += "<h3>ほかに</h3><ul>" + r.issues.map(i => `<li><strong>[${LV[i.level]}]</strong> ${esc(i.msg)}</li>`).join("") + "</ul>";
+  $("result").innerHTML = h;
+  UsToolProducts.render($("next"), "gasscope", ["zenn_vba_gas", "cn_4463980"], "GASを直す・移すなら");
+}
+$("go").onclick = run;
+$("sample").onclick = () => { $("code").value = SAMPLE; run(); };
+</script>
+</body>
+</html>

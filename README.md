@@ -13,6 +13,7 @@ Excelやスプレッドシートの「毎回手でやっている確認・変換
 ✔ MITライセンスで業務に自由に使える  
 | ツール | できること | すぐ使う |
 |---|---|---|
+| [GASの権限・トリガー 一覧チェック](gas-scope-check/) | GASのコードを貼ると、許可画面で聞かれる権限（Gmail全体・ドライブ全体など）と、onEdit・時間トリガーのつまずき（単純トリガーでメール不可・everyMinutes の値・二重登録）を一覧にします | [ブラウザで使う](https://us-account.github.io/office-tools-jp/gas-scope-check/) |
 | [Excelマクロ（VBA）取り出し](vba-extract/) | .xlsm などから、マクロを開かず・実行せずにVBAのコードを全モジュール分取り出します | [ブラウザで使う](https://us-account.github.io/office-tools-jp/vba-extract/) |
 | [Excelから全銀形式の振込ファイル作成](zengin-make/) | 振込先の一覧を貼ると、受取人名を半角カナに直して全銀形式（総合振込・給与・賞与）のファイルを作ります | [ブラウザで使う](https://us-account.github.io/office-tools-jp/zengin-make/) |
 | [全銀形式 振込データ チェッカー](zengin-check/) | 振込ファイル（総合振込・給与・賞与）の120バイトのずれ・小さいカナ・英小文字・全角・合計のずれを、銀行に出す前に一覧にします | [ブラウザで使う](https://us-account.github.io/office-tools-jp/zengin-check/) |

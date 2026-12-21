@@ -1,0 +1,290 @@
+[
+ {
+  "name": "何も使わない",
+  "code": "function a(){ Logger.log(1); }",
+  "want": {
+   "scopes": [],
+   "triggers": [],
+   "issues": []
+  }
+ },
+ {
+  "name": "シートだけ（狭められる）",
+  "code": "function a(){ SpreadsheetApp.getActiveSheet().getRange('A1').setValue(1); }",
+  "want": {
+   "scopes": [
+    "normal:spreadsheets+"
+   ],
+   "triggers": [],
+   "issues": []
+  }
+ },
+ {
+  "name": "OnlyCurrentDoc",
+  "code": "/** @OnlyCurrentDoc */\nfunction a(){ SpreadsheetApp.getActiveSheet(); }",
+  "want": {
+   "scopes": [
+    "narrow:spreadsheets.currentonly"
+   ],
+   "triggers": [],
+   "issues": []
+  }
+ },
+ {
+  "name": "OnlyCurrentDoc でも他ファイル",
+  "code": "/** @OnlyCurrentDoc */\nfunction a(){ SpreadsheetApp.openById('x'); }",
+  "want": {
+   "scopes": [
+    "normal:spreadsheets"
+   ],
+   "triggers": [],
+   "issues": []
+  }
+ },
+ {
+  "name": "コメントと文字列は数えない",
+  "code": "// GmailApp.sendEmail\nfunction a(){ var s = 'DriveApp'; /* UrlFetchApp */ }",
+  "want": {
+   "scopes": [],
+   "triggers": [],
+   "issues": []
+  }
+ },
+ {
+  "name": "Gmail送るだけ",
+  "code": "function a(){ GmailApp.sendEmail('a','b','c'); }",
+  "want": {
+   "scopes": [
+    "restricted:https://mail.google.com/+"
+   ],
+   "triggers": [],
+   "issues": []
+  }
+ },
+ {
+  "name": "Gmail読む",
+  "code": "function a(){ GmailApp.search('is:unread'); GmailApp.sendEmail('a','b','c'); }",
+  "want": {
+   "scopes": [
+    "restricted:https://mail.google.com/"
+   ],
+   "triggers": [],
+   "issues": []
+  }
+ },
+ {
+  "name": "Drive読むだけ",
+  "code": "function a(){ DriveApp.getFileById('x').getBlob(); }",
+  "want": {
+   "scopes": [
+    "restricted:drive+"
+   ],
+   "triggers": [],
+   "issues": []
+  }
+ },
+ {
+  "name": "Drive書く",
+  "code": "function a(){ DriveApp.createFile('a.txt','x'); }",
+  "want": {
+   "scopes": [
+    "restricted:drive"
+   ],
+   "triggers": [],
+   "issues": []
+  }
+ },
+ {
+  "name": "単純onOpenでメニュー",
+  "code": "function onOpen(){ SpreadsheetApp.getUi().createMenu('M').addItem('a','a').addToUi(); }",
+  "want": {
+   "scopes": [
+    "normal:spreadsheets+",
+    "normal:script.container.ui"
+   ],
+   "triggers": [
+    "simple:onOpen:onOpen"
+   ],
+   "issues": []
+  }
+ },
+ {
+  "name": "単純onEditから呼んだ先でメール",
+  "code": "function onEdit(e){ go(); }\nfunction go(){ MailApp.sendEmail('a','b','c'); }",
+  "want": {
+   "scopes": [
+    "normal:script.send_mail"
+   ],
+   "triggers": [
+    "simple:onEdit:onEdit:auth:mail"
+   ],
+   "issues": []
+  }
+ },
+ {
+  "name": "単純onEditで他ファイル",
+  "code": "function onEdit(e){ SpreadsheetApp.openById('x').getSheets(); }",
+  "want": {
+   "scopes": [
+    "normal:spreadsheets"
+   ],
+   "triggers": [
+    "simple:onEdit:onEdit:auth:otherfile"
+   ],
+   "issues": []
+  }
+ },
+ {
+  "name": "doGet は制限なし",
+  "code": "function doGet(){ UrlFetchApp.fetch('https://example.com'); return HtmlService.createHtmlOutput('ok'); }",
+  "want": {
+   "scopes": [
+    "normal:script.external_request"
+   ],
+   "triggers": [
+    "simple:doGet:doGet"
+   ],
+   "issues": []
+  }
+ },
+ {
+  "name": "時間トリガーの間違い",
+  "code": "function s(){ ScriptApp.newTrigger('job').timeBased().everyMinutes(20).create(); ScriptApp.newTrigger('job').timeBased().atHour(9).create(); }\nfunction job(){}",
+  "want": {
+   "scopes": [
+    "normal:script.scriptapp"
+   ],
+   "triggers": [
+    "install:job:time:minutes",
+    "install:job:time:freq"
+   ],
+   "issues": [
+    "dup"
+   ]
+  }
+ },
+ {
+  "name": "関数名の打ち間違い・create無し",
+  "code": "function s(){ ScriptApp.getProjectTriggers().forEach(function(t){ScriptApp.deleteTrigger(t);}); ScriptApp.newTrigger(\"jobb\").timeBased().everyDays(1).atHour(9); }\nfunction job(){}",
+  "want": {
+   "scopes": [
+    "normal:script.scriptapp"
+   ],
+   "triggers": [
+    "install:jobb:time:nocreate:nohandler"
+   ],
+   "issues": []
+  }
+ },
+ {
+  "name": "onEdit を二重",
+  "code": "function s(){ ScriptApp.newTrigger('onEdit').forSpreadsheet(SpreadsheetApp.getActive()).onEdit().create(); }\nfunction onEdit(e){ e.range.setNote('x'); }",
+  "want": {
+   "scopes": [
+    "normal:spreadsheets+",
+    "normal:script.scriptapp"
+   ],
+   "triggers": [
+    "simple:onEdit:onEdit",
+    "install:onEdit:onEdit:twice"
+   ],
+   "issues": [
+    "dup"
+   ]
+  }
+ },
+ {
+  "name": "フォーム送信",
+  "code": "function s(){ ScriptApp.newTrigger('sent').forForm(FormApp.getActiveForm()).onFormSubmit().create(); ScriptApp.getProjectTriggers(); }\nfunction sent(e){ MailApp.sendEmail('a','b','c'); }",
+  "want": {
+   "scopes": [
+    "normal:forms+",
+    "normal:script.send_mail",
+    "normal:script.scriptapp"
+   ],
+   "triggers": [
+    "install:sent:onFormSubmit"
+   ],
+   "issues": []
+  }
+ },
+ {
+  "name": "manifest 足りない・余分",
+  "code": "function a(){ SpreadsheetApp.getActiveSheet(); UrlFetchApp.fetch('https://example.com'); }",
+  "manifest": "{\"oauthScopes\":[\"https://www.googleapis.com/auth/spreadsheets.currentonly\",\"https://www.googleapis.com/auth/drive\"]}",
+  "want": {
+   "scopes": [
+    "normal:spreadsheets+",
+    "normal:script.external_request"
+   ],
+   "triggers": [],
+   "issues": [
+    "missing:script.external_request",
+    "extra:drive"
+   ]
+  }
+ },
+ {
+  "name": "manifest drive.readonly でよい",
+  "code": "function a(){ DriveApp.getFileById('x').getName(); }",
+  "manifest": "{\"oauthScopes\":[\"https://www.googleapis.com/auth/drive.readonly\"]}",
+  "want": {
+   "scopes": [
+    "restricted:drive+"
+   ],
+   "triggers": [],
+   "issues": []
+  }
+ },
+ {
+  "name": "manifest 壊れ",
+  "code": "function a(){}",
+  "manifest": "{oauth",
+  "want": {
+   "scopes": [],
+   "triggers": [],
+   "issues": [
+    "json"
+   ]
+  }
+ },
+ {
+  "name": "高度なサービス",
+  "code": "function a(){ Drive.Files.list(); }",
+  "want": {
+   "scopes": [],
+   "triggers": [],
+   "issues": [
+    "advanced"
+   ]
+  }
+ },
+ {
+  "name": "画面・メールアドレス・カレンダー",
+  "code": "function a(){ SpreadsheetApp.getUi().showSidebar(HtmlService.createHtmlOutput('x')); Session.getActiveUser().getEmail(); CalendarApp.getDefaultCalendar(); }",
+  "want": {
+   "scopes": [
+    "normal:spreadsheets+",
+    "normal:calendar",
+    "normal:script.container.ui",
+    "normal:userinfo.email"
+   ],
+   "triggers": [],
+   "issues": []
+  }
+ },
+ {
+  "name": "manifest で他ファイルを開くのに currentonly",
+  "code": "function a(){ SpreadsheetApp.openById('x'); }",
+  "manifest": "{\"oauthScopes\":[\"https://www.googleapis.com/auth/spreadsheets.currentonly\"]}",
+  "want": {
+   "scopes": [
+    "normal:spreadsheets"
+   ],
+   "triggers": [],
+   "issues": [
+    "missing:spreadsheets"
+   ]
+  }
+ }
+]
