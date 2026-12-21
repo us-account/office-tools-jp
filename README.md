@@ -35,4 +35,4 @@ Excelやスプレッドシートの「毎回手でやっている確認・変換
 
 ## ライセンス
 
-MIT。業務で自由に使って構いません。作成: Us.Tool
+MIT。業務で自由に使って構いません。作った人: Us.Tool（note: [SmallApp Lab](https://note.com/smallapplab?utm_source=github&utm_medium=readme&utm_campaign=maker)）
