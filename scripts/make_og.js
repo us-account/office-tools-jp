@@ -27,6 +27,7 @@ const T=[
  {id:'zengin-make',bg:'#0b3b4f',l1:'振込ファイル',l2:'手で作ってる？',vis:sheet([['一覧の名前','全銀'],['やまだ たろう',['ﾔﾏﾀﾞ ﾀﾛｳ',ok]],['キョウコ',['ｷﾖｳｺ',ok]]],{fs:36})},
  {id:'vba-extract',bg:'#2d2a6e',tag:'無料・入れるだけ',l1:'マクロの中身',l2:'開かず見る',vis:sheet([['モジュール','取り出し'],['Module1.bas',['○ 120行',ok]],['ThisWorkbook',['○ 15行',ok]]],{fs:36})},
  {id:'gas-scope-check',bg:'#1b3a6b',l1:'GASの許可画面',l2:'なぜ全メール？',vis:sheet([['コード','権限'],['GmailApp',['✕ 全メール',err]],['MailApp',['○ 送るだけ',ok]]],{fs:36})},
+ {id:'vba-handover',bg:'#3b2f1e',tag:'無料・入れるだけ',l1:'前任者のマクロ',l2:'引き継げる？',vis:sheet([['プロシージャ','呼ばれ方'],['月次集計',['ボタン',ok]],['旧処理',['✕ 呼び出し元なし',err]]],{fs:34})},
  {id:'repo',bg:'#6b2f00',l1:'Excelの面倒',l2:'無料で片づく',vis:sheet([['手作業','このツール'],['名寄せ',['○ 一発',ok]],['和暦→西暦',['○ 一発',ok]]],{fs:36})},
 ];
 const page=t=>`<html><head><meta charset="utf-8">${CSS}</head><body style="margin:0;width:1200px;height:630px;background:${t.bg};color:#fff;position:relative;overflow:hidden">

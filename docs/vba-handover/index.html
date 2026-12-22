@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- 外部への通信を禁止する（このページは何も送信しない・何も読み込まない） -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>VBA引き継ぎ書メーカー（無料）｜Excelマクロの一覧・呼び出し関係・外部参照を書き出す｜Us.Tool</title>
+<meta name="description" content=".xlsm・.xlsb・.xls を入れると、ブラウザの中だけでVBAを読み、モジュール・プロシージャ・呼び出し関係・外部参照の手がかりを一覧にし、引き継ぎ書（Markdown・CSV）を保存できます。通信なし・マクロは実行しません。">
+<meta property="og:title" content="VBA引き継ぎ書メーカー（無料）">
+<meta property="og:description" content="前任者のExcelマクロ、何がどこを呼んでいるか。ファイルを入れるだけで引き継ぎ書の下書きができます。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://us-account.github.io/office-tools-jp/vba-handover/">
+<meta property="og:image" content="https://us-account.github.io/office-tools-jp/assets/og/vba-handover.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://us-account.github.io/office-tools-jp/assets/og/vba-handover.png">
+<!--
+  VBA引き継ぎ書メーカー（試作）
+  ZIP読み取り・CFB(複合ファイル)読み取り・MS-OVBA展開・VBAの簡易解析は、すべてこのファイル内の自前実装です。
+  外部ライブラリは使っていません。ZIPの展開(deflate)にはブラウザ標準の DecompressionStream を使います。
+  ライセンス: MIT License（README.md を参照）
+-->
+<style>
+:root{
+  --bg:#f7f7f5; --panel:#ffffff; --text:#1d1d1b; --muted:#6b6b66; --line:#e2e1dc;
+  --accent:#2f5d8a; --accent-weak:#e6eef6; --warn:#8a4b00; --warn-bg:#fff3e0; --ok:#2e6b3a; --ok-bg:#e8f3ea;
+  --code-bg:#f1f0ec; --tag:#efe9ff; --tag-text:#4b3a8a;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#1b1c1e; --panel:#242528; --text:#e8e6e1; --muted:#a3a19b; --line:#3a3b3f;
+    --accent:#8db8e0; --accent-weak:#2a3440; --warn:#f0b46a; --warn-bg:#3a2c1a; --ok:#8fcf9b; --ok-bg:#1f3324;
+    --code-bg:#1f2022; --tag:#332c4d; --tag-text:#cbbcff;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#1b1c1e; --panel:#242528; --text:#e8e6e1; --muted:#a3a19b; --line:#3a3b3f;
+  --accent:#8db8e0; --accent-weak:#2a3440; --warn:#f0b46a; --warn-bg:#3a2c1a; --ok:#8fcf9b; --ok-bg:#1f3324;
+  --code-bg:#1f2022; --tag:#332c4d; --tag-text:#cbbcff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text)}
+body{font-family:system-ui,-apple-system,"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif;font-size:15px;line-height:1.6}
+main{max-width:1200px;margin:0 auto;padding:20px 16px 60px}
+h1{font-size:1.45rem;margin:0 0 4px}
+h2{font-size:1.15rem;margin:28px 0 8px;padding-bottom:4px;border-bottom:1px solid var(--line)}
+p.lead{margin:0 0 16px;color:var(--muted)}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+#drop{border:2px dashed var(--line);border-radius:10px;padding:24px;text-align:center;background:var(--panel);cursor:pointer}
+#drop.over{border-color:var(--accent);background:var(--accent-weak)}
+#drop strong{display:block;font-size:1.05rem;margin-bottom:4px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+button,select,input[type=search]{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);border-radius:7px;padding:6px 12px}
+button{cursor:pointer}
+button.primary{background:var(--accent);color:var(--panel);border-color:var(--accent)}
+button:disabled{opacity:.5;cursor:default}
+input[type=search]{min-width:220px;flex:1}
+.status{margin:12px 0;padding:10px 12px;border-radius:8px;display:none;white-space:pre-wrap}
+.status.info{display:block;background:var(--accent-weak)}
+.status.err{display:block;background:var(--warn-bg);color:var(--warn)}
+.status.ok{display:block;background:var(--ok-bg);color:var(--ok)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.card .k{font-size:.8rem;color:var(--muted)}
+.card .v{font-size:1.2rem;font-weight:600;word-break:break-all}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{border-bottom:1px solid var(--line);padding:5px 8px;text-align:left;vertical-align:top}
+th{background:var(--code-bg);position:sticky;top:0;white-space:nowrap}
+td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td code,.mono{font-family:ui-monospace,"Cascadia Mono","MS Gothic",monospace;font-size:.84rem;word-break:break-all}
+.tag{display:inline-block;background:var(--tag);color:var(--tag-text);border-radius:5px;padding:0 6px;margin:1px 2px 1px 0;font-size:.78rem;white-space:nowrap}
+.muted{color:var(--muted)}
+.note{font-size:.85rem;color:var(--muted);margin:6px 0}
+details.src{margin:6px 0;border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+details.src summary{cursor:pointer;padding:6px 10px}
+details.src pre{margin:0;padding:8px 10px;overflow:auto;max-height:420px;background:var(--code-bg);font-size:.8rem;line-height:1.45}
+.ln{color:var(--muted);user-select:none;display:inline-block;min-width:3.2em;text-align:right;margin-right:10px}
+#result{display:none}
+.hide{display:none!important}
+label.chk{display:inline-flex;gap:6px;align-items:center}
+@media (max-width:600px){ input[type=search]{min-width:0;width:100%} }
+</style>
+</head>
+<body>
+<main>
+  <h1>VBA引き継ぎ書メーカー <span class="muted" style="font-size:.9rem;font-weight:normal">（試作）</span></h1>
+  <p class="lead">Excelのマクロ付きファイル（.xlsm / .xlsb / .xls など）を選ぶと、<b>このブラウザの中だけで</b>VBAを読み出し、モジュール・プロシージャ・呼び出し関係・外部参照の手がかりを一覧にします。ファイルはどこにも送られません（通信を禁止する設定をページに入れています）。マクロは実行しません。</p>
+  <p class="muted" style="font-size:.9rem">動作を確かめた範囲（2026年12月12日）：Chromium と、自作のテスト用ファイル（.xlsm・.xlsb・.xls・vbaProject.bin）と公開されている見本ファイルだけです。実際の業務ファイル、Excelで保存した .xlsb・.xls、64ビット版Officeのファイル、Edge・Firefox・Safari での動作は確かめていません。うまく読めない時は <a href="../vba-extract/">Excelマクロ（VBA）取り出し</a> も試してください。</p>
+
+  <div id="drop" tabindex="0" role="button" aria-label="ファイルを選ぶ">
+    <strong>ここにファイルをドロップ、またはクリックして選ぶ</strong>
+    <span class="muted">.xlsm .xlsb .xls .xlam .xltm / vbaProject.bin</span>
+    <input id="file" type="file" accept=".xlsm,.xlsb,.xls,.xlam,.xltm,.xla,.bin" hidden>
+  </div>
+
+  <div class="row" style="margin-top:10px">
+    <label>文字コード
+      <select id="enc">
+        <option value="auto">自動（ファイルの指定に従う）</option>
+        <option value="shift_jis">Shift_JIS（日本語版Excel）</option>
+        <option value="windows-1252">Windows-1252（英語版）</option>
+        <option value="utf-8">UTF-8</option>
+      </select>
+    </label>
+    <span class="note">文字化けするときだけ切り替えてください。</span>
+  </div>
+
+  <div id="status" class="status"></div>
+
+  <section id="result">
+    <div class="cards" id="cards"></div>
+
+    <h2>保存</h2>
+    <div class="row">
+      <button class="primary" id="dlMd">引き継ぎ書を保存（Markdown）</button>
+      <label class="chk"><input type="checkbox" id="withSrc"> ソース全文を付録に入れる</label>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <span class="muted">CSV（Excelで開ける形式）:</span>
+      <button data-csv="modules">モジュール</button>
+      <button data-csv="procs">プロシージャ</button>
+      <button data-csv="calls">呼び出し関係</button>
+      <button data-csv="hints">外部参照のヒント</button>
+    </div>
+    <p class="note">保存したファイルにはコードの一部（外部参照の行など）が含まれます。パスワードらしい文字列は「****」に置き換えていますが、渡す前に中身を確認してください。</p>
+
+    <div class="row" style="margin-top:18px">
+      <input type="search" id="filter" placeholder="表をしぼり込む（モジュール名・プロシージャ名・語句）">
+    </div>
+
+    <h2>1. モジュール一覧</h2>
+    <div class="tablewrap"><table id="tModules"></table></div>
+
+    <h2>2. プロシージャ一覧</h2>
+    <p class="note">「印」の意味: <span class="tag">マクロ一覧に出る</span> 標準モジュールの引数なし Public Sub（Alt+F8 から実行できる）／ <span class="tag">ボタン等</span> 図形・ボタン・リボンに登録されている／ <span class="tag">イベント</span> ブックやシートの操作で自動的に動く（推定）／ <span class="tag">呼び出し元なし</span> どこからも呼ばれていない（入口か、使われていないか）</p>
+    <div class="tablewrap"><table id="tProcs"></table></div>
+
+    <h2>3. 呼び出し関係（簡易判定）</h2>
+    <p class="note">本文に他のプロシージャ名が出てくるかで判定しています。同名の変数・別オブジェクトのメソッドを拾ったり、変数経由の呼び出しを見落としたりします。</p>
+    <div class="tablewrap"><table id="tCalls"></table></div>
+
+    <h2>4. 外部参照のヒント</h2>
+    <p class="note">ファイルのパス・ファイル名・シート名・他アプリの呼び出し・コマンド実行など、<b>このブックの外に依存していそうな箇所</b>です。異動・退職後に壊れやすいところの目安にしてください。</p>
+    <div class="tablewrap"><table id="tHints"></table></div>
+
+    <h2>5. コードに出てくるシート名</h2>
+    <div class="tablewrap"><table id="tSheets"></table></div>
+
+    <h2>6. 参照設定（ライブラリ）</h2>
+    <div class="tablewrap"><table id="tRefs"></table></div>
+
+    <h2>7. ボタン・図形・リボンに登録されたマクロ</h2>
+    <div class="tablewrap"><table id="tButtons"></table></div>
+
+    <h2>8. ソース</h2>
+    <div id="sources"></div>
+  </section>
+  <p class="muted" style="font-size:.85rem;margin-top:28px;border-top:1px solid var(--line);padding-top:12px">このページは通信を止める設定のため、アクセスも数えていません。関連：<a href="../vba-extract/">Excelマクロ（VBA）取り出し</a> ／ <a href="../vba-to-gas-checker/">VBA→GAS 移行チェッカー</a> ／ <a href="https://zenn.dev/us_tool/books/vba-to-gas-guide?utm_source=github&amp;utm_medium=tool&amp;utm_campaign=vbahandover">Excelマクロ（VBA）をGASに移す実務ガイド（Zenn・500円）</a> ／ <a href="../">ほかの無料ツール</a><br>
+  ソース：<a href="https://github.com/us-account/office-tools-jp/tree/main/vba-handover">GitHub</a>（MITライセンス）。作った人：Us.Tool（note: <a href="https://note.com/smallapplab?utm_source=github&amp;utm_medium=pages&amp;utm_campaign=maker" rel="author">SmallApp Lab</a>）</p>
+</main>
+
+<script>
+'use strict';
+/* =========================================================================
+ * VBA引き継ぎ書メーカー  — MIT License (c) 2026
+ * 依存ライブラリなし。下の実装はすべてこのファイル内で完結する。
+ *   - ZIP: 中央ディレクトリを読み、deflate は DecompressionStream('deflate-raw')
+ *   - CFB: [MS-CFB] の FAT / MiniFAT / ディレクトリを読む
+ *   - VBA: [MS-OVBA] の圧縮展開・dir ストリーム・PROJECT ストリーム
+ *   - 解析: 正規表現による簡易解析（構文解析器ではない）
+ * ========================================================================= */
+
+const $ = s => document.querySelector(s);
+const state = { file:null, bytes:null, result:null };
+
+/* ----------------------------- 共通 ----------------------------- */
+function esc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function u8dv(u8){ return new DataView(u8.buffer,u8.byteOffset,u8.byteLength); }
+function utf16(u8){ let s=''; for(let i=0;i+1<u8.length;i+=2){ s+=String.fromCharCode(u8[i]|(u8[i+1]<<8)); } return s; }
+function setStatus(msg,kind){ const el=$('#status'); el.className='status '+(kind||'info'); el.textContent=msg; }
+function cpLabel(cp){
+  const m={932:'shift_jis',936:'gbk',949:'euc-kr',950:'big5',874:'windows-874',65001:'utf-8',20932:'euc-jp',51932:'euc-jp',10000:'macintosh',28591:'iso-8859-1',1200:'utf-16le'};
+  if(m[cp]) return m[cp];
+  if(cp>=1250&&cp<=1258) return 'windows-'+cp;
+  return 'windows-1252';
+}
+function makeDecoder(cp){
+  const ov=$('#enc').value;
+  const label = ov==='auto' ? cpLabel(cp) : ov;
+  try{ return new TextDecoder(label); }catch(e){ return new TextDecoder('windows-1252'); }
+}
+function maskSecrets(line){
+  if(/pass(word)?|pwd|protect/i.test(line)) return line.replace(/"[^"]*"/g,'"****"');
+  return line;
+}
+
+/* ----------------------------- ZIP ----------------------------- */
+function readZip(u8){
+  const dv=u8dv(u8);
+  let eocd=-1;
+  for(let i=u8.length-22;i>=Math.max(0,u8.length-65557);i--){ if(dv.getUint32(i,true)===0x06054b50){ eocd=i; break; } }
+  if(eocd<0) throw new Error('ZIPの終わりの印が見つかりません。ファイルが壊れているか、対応していない形式です。');
+  const n=dv.getUint16(eocd+10,true); let off=dv.getUint32(eocd+16,true);
+  if(off===0xFFFFFFFF||n===0xFFFF) throw new Error('ZIP64形式（4GB超など）には対応していません。');
+  const entries=[];
+  for(let k=0;k<n;k++){
+    if(off+46>u8.length||dv.getUint32(off,true)!==0x02014b50) throw new Error('ZIPの目次が壊れています。');
+    const flags=dv.getUint16(off+8,true), method=dv.getUint16(off+10,true);
+    const csize=dv.getUint32(off+20,true), usize=dv.getUint32(off+24,true);
+    const nl=dv.getUint16(off+28,true), el=dv.getUint16(off+30,true), cl=dv.getUint16(off+32,true);
+    const lo=dv.getUint32(off+42,true);
+    const name=new TextDecoder('utf-8').decode(u8.subarray(off+46,off+46+nl));
+    entries.push({name,flags,method,csize,usize,lo});
+    off+=46+nl+el+cl;
+  }
+  async function read(e){
+    if(e.flags&1) throw new Error('暗号化されたZIP項目は読めません: '+e.name);
+    if(dv.getUint32(e.lo,true)!==0x04034b50) throw new Error('ZIP項目の頭が壊れています: '+e.name);
+    const nl=dv.getUint16(e.lo+26,true), el=dv.getUint16(e.lo+28,true);
+    const start=e.lo+30+nl+el; const data=u8.subarray(start,start+e.csize);
+    if(e.method===0) return data.slice();
+    if(e.method===8) return inflateRaw(data);
+    throw new Error('対応していない圧縮方式です（方式'+e.method+'）: '+e.name);
+  }
+  async function readText(e){ return new TextDecoder('utf-8').decode(await read(e)); }
+  function find(re){ return entries.find(e=>re.test(e.name)); }
+  return {entries,read,readText,find};
+}
+async function inflateRaw(u8){
+  if(typeof DecompressionStream==='undefined') throw new Error('このブラウザは DecompressionStream に対応していません。新しい Chrome / Edge / Firefox / Safari を使ってください。');
+  const ds=new DecompressionStream('deflate-raw');
+  const stream=new Blob([u8]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+/* ----------------------------- CFB ----------------------------- */
+function readCFB(u8){
+  if(!(u8[0]===0xD0&&u8[1]===0xCF&&u8[2]===0x11&&u8[3]===0xE0)) throw new Error('複合ファイル(CFB)ではありません。');
+  const dv=u8dv(u8);
+  const END=0xFFFFFFFA;
+  const ssz=1<<dv.getUint16(30,true), mssz=1<<dv.getUint16(32,true);
+  const nFat=dv.getUint32(44,true), dirStart=dv.getUint32(48,true), cutoff=dv.getUint32(56,true);
+  const mfStart=dv.getUint32(60,true), nMf=dv.getUint32(64,true), difStart=dv.getUint32(68,true);
+  const secOff=s=>(s+1)*ssz;
+  const fatSecs=[];
+  for(let i=0;i<109&&fatSecs.length<nFat;i++) fatSecs.push(dv.getUint32(76+i*4,true));
+  let d=difStart, guard=0; const per=ssz/4-1;
+  while(fatSecs.length<nFat && d<END && guard++<100000){
+    const o=secOff(d); if(o+ssz>u8.length) break;
+    for(let i=0;i<per&&fatSecs.length<nFat;i++) fatSecs.push(dv.getUint32(o+i*4,true));
+    d=dv.getUint32(o+per*4,true);
+  }
+  const fat=[];
+  for(const s of fatSecs){ const o=secOff(s); for(let i=0;i<ssz/4;i++) fat.push(o+i*4+4<=u8.length?dv.getUint32(o+i*4,true):0xFFFFFFFF); }
+  function chain(start,table){
+    const out=[]; let s=start, g=0;
+    while(s<END){ if(g++>table.length) throw new Error('CFBのセクタの並びが循環しています（壊れている可能性）。'); out.push(s); s=table[s]; if(s===undefined) throw new Error('CFBのセクタ番号が範囲外です。'); }
+    return out;
+  }
+  function readChain(start,size){
+    const secs=chain(start,fat); const buf=new Uint8Array(secs.length*ssz);
+    secs.forEach((s,i)=>{ const o=secOff(s); buf.set(u8.subarray(o,Math.min(o+ssz,u8.length)),i*ssz); });
+    return size==null?buf:buf.subarray(0,size);
+  }
+  const dirBuf=readChain(dirStart); const ddv=u8dv(dirBuf); const entries=[];
+  for(let o=0;o+128<=dirBuf.length;o+=128){
+    const nl=ddv.getUint16(o+64,true);
+    entries.push({ name:utf16(dirBuf.subarray(o,o+Math.max(0,Math.min(64,nl)-2))), type:dirBuf[o+66],
+      left:ddv.getUint32(o+68,true), right:ddv.getUint32(o+72,true), child:ddv.getUint32(o+76,true),
+      start:ddv.getUint32(o+116,true), size:ddv.getUint32(o+120,true), idx:o/128 });
+  }
+  const root=entries[0];
+  if(!root||root.type!==5) throw new Error('CFBのルート項目が見つかりません。');
+  let mini=null, minifat=null;
+  function ensureMini(){
+    if(mini) return;
+    mini=root.size?readChain(root.start,root.size):new Uint8Array(0);
+    const mf=nMf?readChain(mfStart):new Uint8Array(0); const mdv=u8dv(mf); minifat=[];
+    for(let i=0;i+4<=mf.length;i+=4) minifat.push(mdv.getUint32(i,true));
+  }
+  function readStream(e){
+    if(e.size<cutoff){
+      ensureMini();
+      const secs=chain(e.start,minifat); const buf=new Uint8Array(secs.length*mssz);
+      secs.forEach((s,i)=>buf.set(mini.subarray(s*mssz,s*mssz+mssz),i*mssz));
+      return buf.subarray(0,e.size);
+    }
+    return readChain(e.start,e.size);
+  }
+  function children(e){
+    const res=[], seen=new Set();
+    const visit=i=>{ if(i>=entries.length||i===0xFFFFFFFF||seen.has(i)) return; seen.add(i); const x=entries[i]; visit(x.left); res.push(x); visit(x.right); };
+    visit(e.child); return res;
+  }
+  function child(e,name){ const n=name.toLowerCase(); return children(e).find(c=>c.name.toLowerCase()===n); }
+  return {root,entries,children,child,readStream};
+}
+
+/* ----------------------------- MS-OVBA 展開 ----------------------------- */
+function ovbaDecompress(src,start){
+  start=start||0;
+  if(src[start]!==1) throw new Error('VBAの圧縮データの先頭が不正です（ソースが消されている「VBAストンピング」等の可能性）。');
+  let out=new Uint8Array(Math.max(4096,src.length*3)), n=0;
+  const push=b=>{ if(n>=out.length){ const t=new Uint8Array(out.length*2); t.set(out); out=t; } out[n++]=b; };
+  let pos=start+1;
+  while(pos+2<=src.length){
+    const hdr=src[pos]|(src[pos+1]<<8);
+    const size=(hdr&0x0FFF)+3, flag=(hdr>>15)&1;
+    const end=Math.min(src.length,pos+size); pos+=2;
+    const chunkStart=n;
+    if(!flag){ while(pos<end) push(src[pos++]); }
+    else{
+      while(pos<end){
+        const fb=src[pos++];
+        for(let b=0;b<8&&pos<end;b++){
+          if(((fb>>b)&1)===0){ push(src[pos++]); }
+          else{
+            if(pos+1>=end){ pos=end; break; }
+            const tok=src[pos]|(src[pos+1]<<8); pos+=2;
+            const diff=n-chunkStart; let bc=4; while((1<<bc)<diff) bc++;
+            const len=(tok&(0xFFFF>>bc))+3, off=(tok>>(16-bc))+1;
+            const s=n-off; if(s<0) throw new Error('VBAの圧縮データが壊れています。');
+            for(let k=0;k<len;k++) push(out[s+k]);
+          }
+        }
+      }
+    }
+    pos=end;
+  }
+  return out.subarray(0,n);
+}
+
+/* ----------------------------- dir ストリーム ----------------------------- */
+function parseDirStream(d){
+  const dv=u8dv(d); let p=0;
+  const proj={codepage:1252,nameBytes:null,refs:[],modules:[]};
+  let mod=null, ref=null, inControl=false;
+  while(p+6<=d.length){
+    const id=dv.getUint16(p,true); let size=dv.getUint32(p+2,true); p+=6;
+    if(id===0x0009) size=6; // PROJECTVERSION は Reserved(4) の後に6バイト
+    if(p+size>d.length) break;
+    const data=d.subarray(p,p+size); const ddv=u8dv(data); p+=size;
+    switch(id){
+      case 0x0003: proj.codepage=data[0]|(data[1]<<8); break;
+      case 0x0004: proj.nameBytes=data; break;
+      case 0x0016: if(inControl){ break; } ref={nameBytes:data,kind:'',libid:null}; proj.refs.push(ref); break;
+      case 0x003E: if(ref&&!inControl) ref.nameUni=data; break;
+      case 0x000D: if(ref){ ref.kind='登録済み'; const l=ddv.getUint32(0,true); ref.libid=data.subarray(4,4+l); } break;
+      case 0x000E: if(ref){ ref.kind='他のVBAプロジェクト'; const l=ddv.getUint32(0,true); ref.libid=data.subarray(4,4+l); } break;
+      case 0x0033: if(ref){ ref.kind='コントロール'; ref.libid=data; } break;
+      case 0x002F: if(ref){ ref.kind='コントロール'; if(!ref.libid){ const l=ddv.getUint32(0,true); ref.libid=data.subarray(4,4+l);} } inControl=true; break;
+      case 0x0030: inControl=false; break;
+      case 0x0019: mod={nameBytes:data,offset:0,typeRec:''}; proj.modules.push(mod); ref=null; break;
+      case 0x0047: if(mod) mod.nameUni=data; break;
+      case 0x001A: if(mod) mod.streamBytes=data; break;
+      case 0x0032: if(mod) mod.streamUni=data; break;
+      case 0x001C: if(mod) mod.docBytes=data; break;
+      case 0x0048: if(mod) mod.docUni=data; break;
+      case 0x0031: if(mod) mod.offset=ddv.getUint32(0,true); break;
+      case 0x0021: if(mod) mod.typeRec='procedural'; break;
+      case 0x0022: if(mod) mod.typeRec='other'; break;
+      case 0x0025: if(mod) mod.readonly=true; break;
+      case 0x0028: if(mod) mod.private=true; break;
+    }
+  }
+  return proj;
+}
+function parseLibid(s){
+  // 例: *\G{00020430-...}#2.0#0#C:\Windows\System32\stdole2.tlb#OLE Automation
+  const parts=String(s||'').split('#');
+  if(parts.length>=4) return {path:parts[parts.length-2], desc:parts[parts.length-1]};
+  const m=/^\*\\[CDH](.*)$/.exec(s||''); if(m) return {path:m[1],desc:''};
+  return {path:s||'',desc:''};
+}
+
+/* ----------------------------- VBA の場所を探す ----------------------------- */
+function findVbaRoots(cfb){
+  // 「VBA」ストレージ（中に dir がある）の親を探す。.xls なら _VBA_PROJECT_CUR、vbaProject.bin ならルート。
+  const found=[]; const seen=new Set();
+  const walk=(e,depth)=>{
+    if(depth>6||seen.has(e.idx)) return; seen.add(e.idx);
+    const vba=cfb.child(e,'VBA');
+    if(vba&&vba.type===1&&cfb.child(vba,'dir')) found.push(e);
+    for(const c of cfb.children(e)) if(c.type===1) walk(c,depth+1);
+  };
+  walk(cfb.root,0); return found;
+}
+
+/* ----------------------------- VBA 抽出 ----------------------------- */
+function extractVba(cfb,container){
+  const vba=cfb.child(container,'VBA');
+  const dirRaw=cfb.readStream(cfb.child(vba,'dir'));
+  const proj=parseDirStream(ovbaDecompress(dirRaw,0));
+  const dec=makeDecoder(proj.codepage);
+  const info={codepage:proj.codepage, name:proj.nameBytes?dec.decode(proj.nameBytes):'', refs:[], modules:[], projectText:''};
+  for(const r of proj.refs){
+    const name=r.nameUni?utf16(r.nameUni):(r.nameBytes?dec.decode(r.nameBytes):'');
+    const lib=r.libid?dec.decode(r.libid):''; const pl=parseLibid(lib);
+    info.refs.push({name,kind:r.kind,libid:lib,path:pl.path,desc:pl.desc});
+  }
+  // PROJECT ストリーム（モジュールの種類が書かれている）
+  const kinds={};
+  const pe=cfb.child(container,'PROJECT');
+  if(pe){
+    const t=dec.decode(cfb.readStream(pe)); info.projectText=t;
+    for(const line of t.split(/\r\n|\r|\n/)){
+      const m=/^(Module|Class|Document|BaseClass)=(.*)$/.exec(line); if(!m) continue;
+      let v=m[2]; if(m[1]==='Document') v=v.split('/')[0];
+      kinds[v.toLowerCase()]=m[1];
+    }
+  }
+  for(const m of proj.modules){
+    const name=(m.nameUni&&m.nameUni.length)?utf16(m.nameUni):dec.decode(m.nameBytes||new Uint8Array());
+    const stream=(m.streamUni&&m.streamUni.length)?utf16(m.streamUni):(m.streamBytes?dec.decode(m.streamBytes):name);
+    const mod={name,stream,source:'',error:'',typeRec:m.typeRec,projKind:kinds[name.toLowerCase()]||''};
+    try{
+      const se=cfb.child(vba,stream);
+      if(!se) throw new Error('モジュールのストリームが見つかりません: '+stream);
+      const bytes=cfb.readStream(se);
+      if(m.offset>=bytes.length) throw new Error('ソース部分が空です（ソースが消されている可能性）。');
+      mod.source=dec.decode(ovbaDecompress(bytes,m.offset));
+    }catch(e){ mod.error=e.message; }
+    info.modules.push(mod);
+  }
+  return info;
+}
+
+/* ----------------------------- VBA 簡易解析 ----------------------------- */
+const ID_RE=/[\p{L}_][\p{L}\p{N}_]*/gu;
+const PROC_RE=/^\s*(?:(Public|Private|Friend|Global)\s+)?(?:(Static)\s+)?(Sub|Function|Property\s+Get|Property\s+Let|Property\s+Set)\s+([\p{L}_][\p{L}\p{N}_]*)\s*(.*)$/iu;
+const END_RE=/^\s*End\s+(Sub|Function|Property)\b/i;
+
+function splitComment(line){
+  // コメント(' または Rem)を外す。文字列内の ' は無視。
+  let inQ=false;
+  for(let i=0;i<line.length;i++){
+    const c=line[i];
+    if(c==='"') inQ=!inQ;
+    else if(c==="'"&&!inQ) return {code:line.slice(0,i),comment:line.slice(i+1)};
+  }
+  const r=/^(\s*(?:\d+\s+)?)Rem(\s|$)(.*)$/i.exec(line);
+  if(r) return {code:r[1],comment:r[3]};
+  return {code:line,comment:null};
+}
+function kindOf(mod,attrs){
+  const base=(attrs.VB_Base||'').toUpperCase();
+  let k='';
+  if(mod.projKind==='Document') k='document';
+  else if(mod.projKind==='BaseClass') k='form';
+  else if(mod.projKind==='Class') k='class';
+  else if(mod.projKind==='Module') k='standard';
+  else if(mod.typeRec==='procedural') k='standard';
+  else if(base.includes('00020819')||base.includes('00020820')||base.includes('00020821')) k='document';
+  else if(base.includes('C62A69F0')) k='form';
+  else k='class';
+  let label={standard:'標準モジュール',class:'クラスモジュール',form:'ユーザーフォーム',document:'シート/ブック'}[k];
+  if(k==='document'){
+    if(base.includes('00020819')) label='ブック (ThisWorkbook)';
+    else if(base.includes('00020821')) label='グラフシート';
+    else if(base.includes('00020820')) label='シート';
+  }
+  return {kind:k,label};
+}
+function extractParams(rest){
+  // rest は「(引数) As 型」など。カッコの対応を見て引数部分を取り出す。
+  let params='', after=rest.trim();
+  if(after.startsWith('(')){
+    let depth=0, inQ=false, i=0;
+    for(;i<after.length;i++){
+      const c=after[i];
+      if(c==='"') inQ=!inQ;
+      if(inQ) continue;
+      if(c==='(') depth++;
+      else if(c===')'){ depth--; if(depth===0) break; }
+    }
+    params=after.slice(1,i).replace(/\s+/g,' ').trim();
+    after=after.slice(i+1);
+  }
+  const rt=/^\s*As\s+(.+?)\s*$/i.exec(after);
+  const list=[]; let depth=0,inQ=false,cur='';
+  for(const c of params){
+    if(c==='"') inQ=!inQ;
+    if(!inQ){ if(c==='(') depth++; else if(c===')') depth--; else if(c===','&&depth===0){ list.push(cur.trim()); cur=''; continue; } }
+    cur+=c;
+  }
+  if(cur.trim()) list.push(cur.trim());
+  return {params,list,ret:rt?rt[1]:''};
+}
+
+function analyzeModule(mod){
+  const rawLines=mod.source.split(/\r\n|\r|\n/);
+  const attrs={}; const lines=[];
+  for(const l of rawLines){
+    const a=/^Attribute\s+([\w.]+)\s*=\s*(.*)$/i.exec(l);
+    if(a){ if(!a[1].includes('.')) attrs[a[1]]=a[2].replace(/^"|"$/g,''); continue; }
+    lines.push(l);
+  }
+  while(lines.length&&lines[lines.length-1].trim()==='') lines.pop();
+  Object.assign(mod,kindOf(mod,attrs));
+  mod.attrs=attrs; mod.lines=lines; mod.lineCount=lines.length;
+  mod.optionExplicit=lines.some(l=>/^\s*Option\s+Explicit\b/i.test(l));
+  mod.optionPrivate=lines.some(l=>/^\s*Option\s+Private\s+Module\b/i.test(l));
+  mod.codeLines=0; mod.commentLines=0;
+  // 論理行（行継続 " _" をつなぐ）
+  const logical=[]; const commentOnly=new Array(lines.length).fill(false);
+  let acc='', accStart=-1;
+  for(let i=0;i<lines.length;i++){
+    const {code,comment}=splitComment(lines[i]);
+    if(code.trim()===''&&comment!==null){ commentOnly[i]=true; mod.commentLines++; }
+    else if(code.trim()!=='') mod.codeLines++;
+    if(accStart<0) accStart=i;
+    if(/(^|\s)_\s*$/.test(code)&&i<lines.length-1){ acc+=code.replace(/_\s*$/,' '); continue; }
+    acc+=code;
+    logical.push({text:acc,start:accStart+1,end:i+1});
+    acc=''; accStart=-1;
+  }
+  // プロシージャ
+  const procs=[]; let cur=null;
+  for(const L of logical){
+    if(!cur){
+      const m=PROC_RE.exec(L.text);
+      if(m){
+        const pp=extractParams(m[5]||'');
+        cur={module:mod.name,moduleKind:mod.kind,scopeRaw:m[1]||'',scope:m[1]?cap(m[1]):'Public',scopeDefault:!m[1],
+          isStatic:!!m[2],type:normType(m[3]),name:m[4],
+          params:pp.params,paramList:pp.list,ret:pp.ret,start:L.start,end:L.end,body:[],tags:[],comment:''};
+        // 直前のコメント行を説明として拾う
+        const cm=[]; for(let j=L.start-2;j>=0&&commentOnly[j]&&cm.length<4;j--) cm.unshift(splitComment(lines[j]).comment.trim());
+        if(!cm.length){ for(let j=L.end;j<lines.length&&commentOnly[j]&&cm.length<3;j++) cm.push(splitComment(lines[j]).comment.trim()); }
+        cur.comment=cm.filter(Boolean).join(' / ');
+        procs.push(cur);
+        if(END_RE.test(L.text)){ cur=null; }
+        continue;
+      }
+    }else{
+      if(END_RE.test(L.text)){ cur.end=L.end; cur=null; continue; }
+      cur.body.push(L);
+    }
+  }
+  if(cur) cur.end=lines.length;
+  for(const p of procs) p.lineCount=p.end-p.start+1;
+  mod.procs=procs; mod.logical=logical;
+  return mod;
+}
+function cap(s){ return s[0].toUpperCase()+s.slice(1).toLowerCase(); }
+function normType(t){ const w=t.trim().split(/\s+/).map(cap); return w.join(' '); }
+function procAt(mod,line){ return mod.procs.find(p=>line>=p.start&&line<=p.end)||null; }
+
+/* ----- 外部参照のヒント ----- */
+const PROGID_NOTE={
+  'scripting.filesystemobject':'ファイル・フォルダ操作','scripting.dictionary':'連想配列（外部依存なし）','vbscript.regexp':'正規表現（外部依存なし）',
+  'wscript.shell':'コマンド実行・環境変数・レジストリ','wscript.network':'ネットワークドライブ・ユーザー名','shell.application':'エクスプローラー操作',
+  'adodb.connection':'データベース接続','adodb.recordset':'データベース','adodb.stream':'ファイル読み書き（文字コード変換など）',
+  'outlook.application':'Outlook（メール）','word.application':'Word','excel.application':'別のExcel','powerpoint.application':'PowerPoint','access.application':'Access',
+  'msxml2.xmlhttp':'Web通信','msxml2.serverxmlhttp':'Web通信','msxml2.xmlhttp.6.0':'Web通信','msxml2.serverxmlhttp.6.0':'Web通信','winhttp.winhttprequest.5.1':'Web通信',
+  'internetexplorer.application':'Internet Explorer（廃止済み）','msxml2.domdocument':'XML処理','msxml2.domdocument.6.0':'XML処理','cdo.message':'メール送信','htmlfile':'HTML処理',
+  'selenium.chromedriver':'Selenium（ブラウザ操作）'
+};
+const HINT_RULES=[
+  {cat:'ファイルを開く', re:/\bWorkbooks\s*\.\s*(Open|OpenText|OpenXML|Add)\b/i},
+  {cat:'ファイルを開く', re:/\bGetObject\s*\(/i},
+  {cat:'他ブック参照', re:/\bWorkbooks\s*\(\s*"([^"]*)"/i, det:m=>m[1]},
+  {cat:'パス', re:/"((?:[A-Za-z]:\\|\\\\)[^"]*)"/, det:m=>m[1]},
+  {cat:'ファイル名', re:/"([^"]*\.(?:xls[xmb]?|xltm?|xlam|csv|txt|tsv|prn|dat|accdb|mdb|pdf|docx?|pptx?|json|xml|html?|ini|log|zip|bat|cmd|vbs|ps1|exe))"/i, det:m=>m[1]},
+  {cat:'ブックの場所・フォルダ', re:/\b(?:ThisWorkbook|ActiveWorkbook)\s*\.\s*(?:Path|FullName)\b|\bCurDir\b|\bChDir\b|\bChDrive\b/i},
+  {cat:'ファイル操作', re:/^\s*(?:Kill|MkDir|RmDir|FileCopy|SetAttr)\b|\bDir\$?\s*\(|^\s*Name\s+\S.*\sAs\s/i},
+  {cat:'ファイル入出力', re:/^\s*Open\s+.+\s+For\s+(?:Input|Output|Append|Binary|Random)\b/i},
+  {cat:'保存・出力', re:/\.\s*(?:SaveAs|SaveCopyAs|ExportAsFixedFormat)\b/i},
+  {cat:'ユーザーがファイルを選ぶ', re:/\b(?:GetOpenFilename|GetSaveAsFilename|FileDialog)\b/i},
+  {cat:'シート名', re:/\b(?:Sheets|Worksheets|Charts)\s*\(\s*"([^"]*)"/i, det:m=>m[1], all:true},
+  {cat:'シートを番号で指定', re:/\b(?:Sheets|Worksheets)\s*\(\s*\d+\s*\)/i},
+  {cat:'他アプリ・部品(CreateObject)', re:/\bCreateObject\s*\(\s*"([^"]*)"/i, det:m=>m[1]+(PROGID_NOTE[m[1].toLowerCase()]?'（'+PROGID_NOTE[m[1].toLowerCase()]+'）':''), all:true},
+  {cat:'他アプリ・部品(CreateObject)', re:/\bCreateObject\s*\(\s*[^"\s)]/i, det:()=>'（名前が変数で指定されている）'},
+  {cat:'他アプリ・部品(New)', re:/\bNew\s+((?:Scripting|ADODB|Outlook|Word|Access|PowerPoint|MSXML2|WinHttp|SHDocVw|Selenium|DAO|IWshRuntimeLibrary)\.\w+)/i, det:m=>m[1]},
+  {cat:'他のマクロを実行', re:/\bApplication\s*\.\s*Run\b/i},
+  {cat:'コマンド実行', re:/\bShell\s*\(|^\s*(?:Call\s+)?Shell\s+["\w]|\bShellExecute\w*\b|\.\s*(?:Run|Exec)\s*\(?\s*"/i, skipIf:/\bApplication\s*\.\s*Run\b/i},
+  {cat:'Windows API', re:/\bDeclare\s+(?:PtrSafe\s+)?(?:Sub|Function)\s+([\w]+)\s+Lib\s+"([^"]+)"/i, det:m=>m[2]+' の '+m[1]},
+  {cat:'Web・URL', re:/"((?:https?|ftp):\/\/[^"]*)"/i, det:m=>m[1]},
+  {cat:'Web・URL', re:/\b(?:XMLHTTP|WinHttp|URLDownloadToFile|InternetExplorer)\b/i},
+  {cat:'データベース・外部データ', re:/"[^"]*(?:Provider\s*=|DSN\s*=|Driver\s*=|Data Source\s*=)[^"]*"|\b(?:QueryTables|OLEDBConnection|ODBCConnection)\b|\.\s*Connections\b/i},
+  {cat:'メール', re:/\bCreateItem\s*\(|\bolMailItem\b|\bCDO\.Message\b|\bMailEnvelope\b|\.\s*SendMail\b/i},
+  {cat:'環境依存（ユーザー名・PC）', re:/\bEnviron\$?\s*\(|\bApplication\s*\.\s*UserName\b|\bComputerName\b/i},
+  {cat:'キー送信・画面操作', re:/\bSendKeys\b|\bAppActivate\b/i},
+  {cat:'印刷', re:/\.\s*(?:PrintOut|PrintPreview)\b/i},
+  {cat:'自動実行の予約', re:/\bApplication\s*\.\s*(?:OnTime|OnKey)\b/i},
+  {cat:'保護・パスワード', re:/\b(?:Password|WriteResPassword|Unprotect)\b|\.\s*Protect\b/i},
+];
+function collectHints(mod){
+  const hints=[];
+  for(const L of mod.logical){
+    const t=L.text; if(!t.trim()) continue;
+    const p=procAt(mod,L.start);
+    const seen=new Set();
+    for(const r of HINT_RULES){
+      if(r.skipIf&&r.skipIf.test(t)) continue;
+      const res=[];
+      if(r.all){ const g=new RegExp(r.re.source,r.re.flags.includes('g')?r.re.flags:r.re.flags+'g'); let m; while((m=g.exec(t))) res.push(m); }
+      else{ const m=r.re.exec(t); if(m) res.push(m); }
+      for(const m of res){
+        const detail=r.det?r.det(m):'';
+        const key=r.cat+'|'+detail; if(seen.has(key)) continue; seen.add(key);
+        hints.push({module:mod.name,proc:p?p.name:'(宣言部)',line:L.start,cat:r.cat,detail:maskSecrets(detail),snippet:maskSecrets(t.replace(/\s+/g,' ').trim()).slice(0,200)});
+      }
+    }
+  }
+  return hints;
+}
+
+/* ----- 呼び出し関係 ----- */
+function buildCalls(mods){
+  const all=[]; for(const m of mods) for(const p of m.procs) all.push(p);
+  const index=new Map();
+  for(const p of all){ const k=p.name.toLowerCase(); if(!index.has(k)) index.set(k,[]); index.get(k).push(p); }
+  const modByName=new Map(mods.map(m=>[m.name.toLowerCase(),m]));
+  const edges=[]; const ekey=new Set();
+  all.forEach((p,i)=>p.id=i);
+  const addEdge=(from,to,how,line)=>{ const k=from.id+'>'+to.id; if(ekey.has(k)) return; ekey.add(k); edges.push({from,to,how,line}); };
+  for(const m of mods){
+    // 変数の型（Dim x As Class1 / As New Class1）を拾い、obj.Method の判定に使う
+    const varType=new Map();
+    for(const L of m.logical){ const re=/([\p{L}_][\p{L}\p{N}_]*)\s+As\s+(?:New\s+)?([\p{L}_][\p{L}\p{N}_]*)/giu; let x; while((x=re.exec(L.text))) varType.set(x[1].toLowerCase(),x[2].toLowerCase()); }
+    for(const p of m.procs){
+      for(const L of p.body){
+        const lits=[]; const code=L.text.replace(/"([^"]*)"/g,(_,s)=>{ lits.push(s); return '""'; });
+        ID_RE.lastIndex=0; let mm;
+        while((mm=ID_RE.exec(code))){
+          const cands=index.get(mm[0].toLowerCase()); if(!cands) continue;
+          // 直前が "." なら修飾子を見る
+          let j=mm.index-1; while(j>=0&&code[j]===' ') j--;
+          let qual=null;
+          if(j>=0&&code[j]==='.'){ let k=j-1; while(k>=0&&code[k]===' ') k--; const e=k+1; while(k>=0&&/[\p{L}\p{N}_]/u.test(code[k])) k--; qual=code.slice(k+1,e).toLowerCase(); }
+          for(const c of cands){
+            if(c===p||(c.module===p.module&&c.name.toLowerCase()===p.name.toLowerCase())) continue; // 自分自身・Property Get/Let の組
+            if(c.scope==='Private'&&c.module!==p.module) continue;
+            const cm=c.module.toLowerCase();
+            if(qual!==null){
+              if(qual===cm||varType.get(qual)===cm) addEdge(p,c,'本文',L.start);
+            }else{
+              if(c.module===p.module||c.moduleKind==='standard') addEdge(p,c,'本文',L.start);
+            }
+          }
+        }
+        // 文字列での指定（Application.Run "Macro1"、OnAction = "Macro1" など）
+        for(let s of lits){
+          s=s.replace(/^'?[^'!]*'?!/,'').trim(); const parts=s.split('.'); const nm=parts[parts.length-1].toLowerCase();
+          const cands=index.get(nm); if(!cands) continue;
+          for(const c of cands){ if(c===p) continue; if(parts.length>1&&parts[0].toLowerCase()!==c.module.toLowerCase()) continue; addEdge(p,c,'文字列で指定',L.start); }
+        }
+      }
+    }
+  }
+  for(const p of all){ p.calls=[]; p.calledBy=[]; }
+  for(const e of edges){ e.from.calls.push(e.to); e.to.calledBy.push(e.from); }
+  return edges;
+}
+
+/* ----- ブック本体の情報（シート名・ボタン） ----- */
+async function readWorkbookInfoZip(zip){
+  const info={sheets:[],codeNames:{},buttons:[]};
+  const attr=(s,n)=>{ const m=new RegExp('\\b'+n+'="([^"]*)"').exec(s); return m?xmlUnesc(m[1]):''; };
+  const relsOf=async path=>{ const dir=path.replace(/[^/]*$/,''), base=path.slice(dir.length); const e=zip.entries.find(x=>x.name===dir+'_rels/'+base+'.rels'); const map={}; if(!e) return map;
+    const t=await zip.readText(e); for(const m of t.matchAll(/<Relationship\b[^>]*>/g)){ map[attr(m[0],'Id')]=resolvePath(dir,attr(m[0],'Target')); } return map; };
+  const sheetFileToName={};
+  const wbx=zip.entries.find(e=>/^xl\/workbook\.xml$/i.test(e.name));
+  if(wbx){
+    const t=await zip.readText(wbx); const rels=await relsOf(wbx.name);
+    for(const m of t.matchAll(/<(?:\w+:)?sheet\b[^>]*>/g)){
+      const name=attr(m[0],'name'); const rid=attr(m[0],'r:id')||(/\bid="([^"]*)"/.exec(m[0])||[])[1];
+      info.sheets.push(name); const f=rels[rid]; if(f) sheetFileToName[f]=name;
+    }
+  }
+  const wbb=zip.entries.find(e=>/^xl\/workbook\.bin$/i.test(e.name));
+  if(wbb){
+    const b=await zip.read(wbb); const rels=await relsOf(wbb.name);
+    for(const s of parseXlsbSheets(b)){ info.sheets.push(s.name); const f=rels[s.rid]; if(f) sheetFileToName[f]=s.name; }
+  }
+  // シートの codeName（Sheet1 など）と表示名の対応、図形・ボタンとシートの対応
+  const drawingToSheet={};
+  for(const [file,name] of Object.entries(sheetFileToName)){
+    const e=zip.entries.find(x=>x.name===file);
+    if(e&&/\.xml$/i.test(file)){ const t=await zip.readText(e); const m=/<(?:\w+:)?sheetPr\b[^>]*\bcodeName="([^"]*)"/.exec(t); if(m) info.codeNames[xmlUnesc(m[1]).toLowerCase()]=name; }
+    const rels=await relsOf(file); for(const tgt of Object.values(rels)) drawingToSheet[tgt]=name;
+  }
+  for(const e of zip.entries){
+    if(!(/^xl\/(drawings|ctrlProps)\/.*\.(xml|vml)$/i.test(e.name)||/^customUI\/.*\.xml$/i.test(e.name))) continue;
+    const t=await zip.readText(e);
+    const add=(raw,how)=>{ raw=xmlUnesc(raw).trim(); if(!raw) return; const nm=raw.replace(/^'?[^'!]*'?!/,'').replace(/^\[\d+\]!/,''); info.buttons.push({file:e.name,sheet:drawingToSheet[e.name]||'',how,raw,macro:nm}); };
+    for(const m of t.matchAll(/\bmacro="([^"]*)"/g)) add(m[1],'図形');
+    for(const m of t.matchAll(/<x:FmlaMacro>([^<]*)<\/x:FmlaMacro>/g)) add(m[1],'フォームコントロール');
+    for(const m of t.matchAll(/\bfmlaMacro="([^"]*)"/g)) add(m[1],'フォームコントロール');
+    for(const m of t.matchAll(/\bonAction="([^"]*)"/g)) add(m[1],'リボン');
+  }
+  // 同じボタンが vml と ctrlProps の両方に出るので重複を除く
+  const k=new Set(); info.buttons=info.buttons.filter(b=>{ const key=(b.sheet||b.file.replace(/\d*\.\w+$/,''))+'|'+b.macro+'|'+(b.how==='リボン'?b.file:''); if(k.has(key)) return false; k.add(key); return true; });
+  return info;
+}
+function xmlUnesc(s){ return s.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&#(\d+);/g,(_,n)=>String.fromCharCode(+n)).replace(/&amp;/g,'&'); }
+function resolvePath(dir,target){
+  if(target.startsWith('/')) return target.slice(1);
+  const parts=(dir+target).split('/'); const out=[];
+  for(const p of parts){ if(p==='..') out.pop(); else if(p!=='.') out.push(p); }
+  return out.join('/');
+}
+function parseXlsbSheets(b){
+  // BIFF12 のレコード（可変長の種類・長さ）から BrtBundleSh(156) を読む
+  const out=[]; let p=0; const dv=u8dv(b);
+  const vint=()=>{ let v=0,sh=0; for(let i=0;i<4&&p<b.length;i++){ const x=b[p++]; v|=(x&0x7F)<<sh; sh+=7; if(!(x&0x80)) break; } return v; };
+  const wstr=(o)=>{ const n=dv.getUint32(o,true); if(n===0xFFFFFFFF) return {s:'',len:4}; return {s:utf16(b.subarray(o+4,o+4+n*2)),len:4+n*2}; };
+  while(p<b.length){
+    const type=vint(), len=vint(); const st=p; p+=len;
+    if(type===156&&len>=12){ try{ const r=wstr(st+8); const n=wstr(st+8+r.len); out.push({rid:r.s,name:n.s}); }catch(e){} }
+  }
+  return out;
+}
+function readXlsSheets(cfb){
+  const wb=cfb.child(cfb.root,'Workbook')||cfb.child(cfb.root,'Book'); if(!wb) return [];
+  const b=cfb.readStream(wb); const dv=u8dv(b); const out=[]; let p=0;
+  while(p+4<=b.length){
+    const type=dv.getUint16(p,true), len=dv.getUint16(p+2,true); const d=p+4; p=d+len;
+    if(type===0x000A) break; // EOF（ブック全体の部分の終わり）
+    if(type===0x0085&&len>=8){
+      const cch=b[d+6], hi=b[d+7]&1;
+      out.push(hi?utf16(b.subarray(d+8,d+8+cch*2)):new TextDecoder('windows-1252').decode(b.subarray(d+8,d+8+cch)));
+    }
+  }
+  return out;
+}
+
+/* ----------------------------- 全体の流れ ----------------------------- */
+async function analyzeBytes(u8,fileName){
+  let cfb, wbInfo={sheets:[],codeNames:{},buttons:[]}, container='';
+  if(u8[0]===0x50&&u8[1]===0x4B){
+    const zip=readZip(u8);
+    const vb=zip.find(/(^|\/)vbaProject\.bin$/i);
+    try{ wbInfo=await readWorkbookInfoZip(zip); }catch(e){ console.warn(e); }
+    if(!vb){
+      const err=new Error('このファイルにはVBA（マクロ）が入っていません。'+(wbInfo.sheets.length?'（シート: '+wbInfo.sheets.join('、')+'）':''));
+      err.kind='novba'; throw err;
+    }
+    cfb=readCFB(await zip.read(vb)); container=vb.name;
+  }else if(u8[0]===0xD0&&u8[1]===0xCF){
+    cfb=readCFB(u8);
+    if(cfb.child(cfb.root,'EncryptedPackage')) throw new Error('パスワード（読み取りパスワード）付きのブックは読めません。Excelでパスワードを外したコピーを作ってから選んでください。');
+    try{ wbInfo.sheets=readXlsSheets(cfb); }catch(e){ console.warn(e); }
+    container='(複合ファイル)';
+  }else{
+    throw new Error('Excelのファイルとして認識できませんでした（ZIP形式でも複合ファイル形式でもありません）。');
+  }
+  const roots=findVbaRoots(cfb);
+  if(!roots.length){ const err=new Error('このファイルにはVBA（マクロ）が入っていません。'); err.kind='novba'; throw err; }
+  const vba=extractVba(cfb,roots[0]);
+  const mods=vba.modules.map(m=>{ if(m.error){ Object.assign(m,{kind:m.typeRec==='procedural'?'standard':'class',label:m.projKind||'不明',attrs:{},lines:[],lineCount:0,procs:[],logical:[],codeLines:0,commentLines:0}); return m; } return analyzeModule(m); });
+  for(const m of mods){ if(m.kind==='document'){ m.tabName=wbInfo.codeNames[m.name.toLowerCase()]||''; } }
+  const edges=buildCalls(mods);
+  let hints=[]; for(const m of mods) hints=hints.concat(collectHints(m));
+  // ボタン・リボン
+  const procIdx=new Map(); for(const m of mods) for(const p of m.procs) procIdx.set(p.name.toLowerCase(),(procIdx.get(p.name.toLowerCase())||[]).concat(p));
+  for(const b of wbInfo.buttons){ const parts=b.macro.split('.'); const nm=parts[parts.length-1]; const ps=(procIdx.get(nm.toLowerCase())||[]).filter(p=>parts.length<2||p.module.toLowerCase()===parts[0].toLowerCase()); b.found=ps.length>0; for(const p of ps) if(!p.tags.includes('ボタン等')) p.tags.push('ボタン等'); }
+  // 印
+  for(const m of mods) for(const p of m.procs){
+    if(m.kind==='standard'&&p.type==='Sub'&&p.scope!=='Private'&&p.paramList.length===0&&!m.optionPrivate) p.tags.push('マクロ一覧に出る');
+    if(/^(Auto_Open|Auto_Close)$/i.test(p.name)&&m.kind==='standard') p.tags.push('イベント');
+    else if(m.kind!=='standard'&&/^[\p{L}\p{N}]+_[A-Za-z]+$/u.test(p.name)&&p.type==='Sub') p.tags.push('イベント');
+    if(!p.calledBy.length&&!p.tags.includes('イベント')&&!p.tags.includes('ボタン等')) p.tags.push('呼び出し元なし');
+  }
+  // シート名
+  const sheetRefs=new Map();
+  for(const h of hints) if(h.cat==='シート名'){ const k=h.detail; if(!sheetRefs.has(k)) sheetRefs.set(k,[]); sheetRefs.get(k).push(h); }
+  return {fileName, container, vba, mods, edges, hints, wbInfo, sheetRefs, at:new Date()};
+}
+
+/* ----------------------------- 表示 ----------------------------- */
+function tagsHtml(p){ return p.tags.map(t=>'<span class="tag">'+esc(t)+'</span>').join(''); }
+function procRef(p){ return p.module+'.'+p.name; }
+function procLabel(p){ return procRef(p)+(/^Property/.test(p.type)?' ('+p.type.split(' ')[1]+')':''); }
+function refList(ps,sep){ return [...new Set(ps.map(procRef))].join(sep||', '); }
+function renderTable(el,head,rows,numCols){
+  numCols=numCols||[];
+  el.innerHTML='<thead><tr>'+head.map(h=>'<th>'+esc(h)+'</th>').join('')+'</tr></thead><tbody>'+
+    (rows.length?rows.map(r=>'<tr>'+r.map((c,i)=>'<td'+(numCols.includes(i)?' class="num"':'')+'>'+c+'</td>').join('')+'</tr>').join(''):'<tr><td colspan="'+head.length+'" class="muted">該当なし</td></tr>')+'</tbody>';
+}
+function render(R){
+  const procs=R.mods.flatMap(m=>m.procs);
+  const total=R.mods.reduce((a,m)=>a+m.lineCount,0);
+  const cards=[
+    ['ファイル',R.fileName],['VBAプロジェクト',R.vba.name||'-'],['文字コード',R.vba.codepage+($('#enc').value==='auto'?'':' → '+$('#enc').value)],
+    ['モジュール',R.mods.length],['プロシージャ',procs.length],['総行数',total],['外部参照のヒント',R.hints.length]
+  ];
+  $('#cards').innerHTML=cards.map(([k,v])=>'<div class="card"><div class="k">'+esc(k)+'</div><div class="v">'+esc(v)+'</div></div>').join('');
+
+  renderTable($('#tModules'),['モジュール名','種類','シート名','行数','コード行','コメント行','プロシージャ数','Option Explicit','備考'],
+    R.mods.map(m=>[ '<code>'+esc(m.name)+'</code>', esc(m.label), esc(m.tabName||''), m.lineCount, m.codeLines, m.commentLines, m.procs.length,
+      m.error?'-':(m.optionExplicit?'あり':'<b>なし</b>'), esc(m.error||(m.optionPrivate?'Option Private Module（マクロ一覧に出ない）':'')) ]),[3,4,5,6]);
+
+  renderTable($('#tProcs'),['モジュール','種類','公開','名前','引数','戻り値','開始行','行数','印','呼び出す先','呼ばれる元','説明（直前のコメント）'],
+    procs.map(p=>[ esc(p.module), esc(p.type), esc(p.scope)+(p.scopeDefault?' <span class="muted">(省略)</span>':''), '<code>'+esc(p.name)+'</code>',
+      '<code>'+esc(p.params)+'</code>', esc(p.ret), p.start, p.lineCount, tagsHtml(p),
+      esc(refList(p.calls)), esc(refList(p.calledBy)), esc(p.comment) ]),[6,7]);
+
+  renderTable($('#tCalls'),['呼び出し元','→ 呼び出し先','判定','行'],
+    R.edges.map(e=>[ '<code>'+esc(procLabel(e.from))+'</code>', '<code>'+esc(procLabel(e.to))+'</code>', esc(e.how), e.line ]),[3]);
+
+  renderTable($('#tHints'),['種類','モジュール','プロシージャ','行','内容','コード'],
+    R.hints.map(h=>[ '<span class="tag">'+esc(h.cat)+'</span>', esc(h.module), esc(h.proc), h.line, '<code>'+esc(h.detail)+'</code>', '<code>'+esc(h.snippet)+'</code>' ]),[3]);
+
+  const sheetSet=new Set(R.wbInfo.sheets.map(s=>s.toLowerCase()));
+  renderTable($('#tSheets'),['シート名','このブックにあるか','使っている場所'],
+    [...R.sheetRefs.entries()].map(([name,hs])=>[ '<code>'+esc(name)+'</code>',
+      !R.wbInfo.sheets.length?'<span class="muted">不明</span>':(sheetSet.has(name.toLowerCase())?'あり':'<b>なし</b>（他ブックか、名前が変わった可能性）'),
+      esc([...new Set(hs.map(h=>h.module+'.'+h.proc+' '+h.line+'行'))].join(', ')) ]));
+  if(R.wbInfo.sheets.length)
+    $('#tSheets').querySelector('tbody').insertAdjacentHTML('beforeend','<tr><td colspan="3" class="muted">このブックのシート: '+esc(R.wbInfo.sheets.join('、'))+'</td></tr>');
+
+  renderTable($('#tRefs'),['名前','種類','場所（パス）','説明'],
+    R.vba.refs.map(r=>[ esc(r.name), esc(r.kind), '<code>'+esc(r.path)+'</code>', esc(r.desc) ]));
+
+  renderTable($('#tButtons'),['マクロ名','登録先','シート','ファイル内の場所','VBA内にあるか'],
+    R.wbInfo.buttons.map(b=>[ '<code>'+esc(b.macro)+'</code>', esc(b.how), esc(b.sheet), '<code>'+esc(b.file)+'</code>', b.found?'あり':'<b>なし</b>（他ブックのマクロか、削除済み）' ]));
+
+  $('#sources').innerHTML=R.mods.map(m=>'<details class="src"><summary><b>'+esc(m.name)+'</b> <span class="muted">'+esc(m.label)+' / '+m.lineCount+'行</span></summary><pre>'+
+    (m.error?esc('読み出せませんでした: '+m.error):m.lines.map((l,i)=>'<span class="ln">'+(i+1)+'</span>'+esc(l)).join('\n'))+'</pre></details>').join('');
+
+  $('#result').style.display='block';
+  applyFilter();
+}
+function applyFilter(){
+  const q=$('#filter').value.trim().toLowerCase();
+  document.querySelectorAll('#result table tbody tr').forEach(tr=>{ tr.classList.toggle('hide',!!q&&!tr.textContent.toLowerCase().includes(q)); });
+}
+
+/* ----------------------------- 書き出し ----------------------------- */
+function mdCell(s){ return String(s==null?'':s).replace(/\r?\n/g,' ').replace(/\|/g,'\\|'); }
+function mdCode(s){ s=String(s==null?'':s); if(!s) return ''; return (s.includes('`')?'`` '+s+' ``':'`'+s+'`').replace(/\|/g,'\\|'); }
+function mdTable(head,rows){
+  if(!rows.length) return '（該当なし）\n';
+  return '| '+head.join(' | ')+' |\n|'+head.map(()=>' --- ').join('|')+'|\n'+rows.map(r=>'| '+r.map(mdCell).join(' | ')+' |').join('\n')+'\n';
+}
+function fmtDate(d){ const z=n=>String(n).padStart(2,'0'); return d.getFullYear()+'-'+z(d.getMonth()+1)+'-'+z(d.getDate())+' '+z(d.getHours())+':'+z(d.getMinutes()); }
+function buildMarkdown(R,withSrc){
+  const procs=R.mods.flatMap(m=>m.procs);
+  let s='# 引き継ぎ書（VBA）: '+R.fileName+'\n\n';
+  s+='- 作成日時: '+fmtDate(R.at)+'\n- ファイル名: '+R.fileName+'\n- VBAプロジェクト名: '+(R.vba.name||'-')+'\n- モジュール数: '+R.mods.length+' / プロシージャ数: '+procs.length+' / 総行数: '+R.mods.reduce((a,m)=>a+m.lineCount,0)+'\n';
+  if(R.wbInfo.sheets.length) s+='- シート: '+R.wbInfo.sheets.join('、')+'\n';
+  s+='\n> この文書は「VBA引き継ぎ書メーカー」でファイルから自動で抜き出したものです。呼び出し関係と外部参照は簡易判定なので、漏れや誤りがあります。\n\n';
+  s+='## 0. 記入欄（引き継ぐ人が書く）\n\n'+mdTable(['項目','内容'],[['このブックの用途',''],['いつ・誰が実行するか',''],['最初に押すボタン／実行するマクロ',''],['入力に使うファイル・フォルダ',''],['出力先・保存先',''],['よくあるエラーと対処',''],['触ってはいけない所',''],['問い合わせ先','']])+'\n';
+  s+='## 1. モジュール一覧\n\n'+mdTable(['モジュール','種類','シート名','行数','プロシージャ数','Option Explicit','備考'],
+    R.mods.map(m=>[m.name,m.label,m.tabName||'',m.lineCount,m.procs.length,m.error?'-':(m.optionExplicit?'あり':'なし'),m.error||(m.optionPrivate?'Option Private Module':'')]))+'\n';
+  s+='## 2. プロシージャ一覧\n\n';
+  for(const m of R.mods){
+    if(!m.procs.length) continue;
+    s+='### '+m.name+'（'+m.label+(m.tabName?'／シート「'+m.tabName+'」':'')+'）\n\n';
+    s+=mdTable(['名前','種類','公開','引数','戻り値','行','行数','印','説明（コメント）'],
+      m.procs.map(p=>[mdCode(p.name),p.type,p.scope+(p.scopeDefault?'(省略)':''),mdCode(p.params),p.ret,p.start+'-'+p.end,p.lineCount,p.tags.join('、'),p.comment]))+'\n';
+  }
+  const entry=procs.filter(p=>p.tags.some(t=>t==='ボタン等'||t==='イベント'||t==='マクロ一覧に出る'));
+  s+='## 3. 呼び出し関係（簡易判定）\n\n### 入口になりそうなもの\n\n'+mdTable(['プロシージャ','理由','呼び出す先'],entry.map(p=>[mdCode(procRef(p)),p.tags.filter(t=>t!=='呼び出し元なし').join('、'),refList(p.calls)]))+'\n';
+  s+='### 呼び出しの一覧\n\n'+mdTable(['呼び出し元','呼び出し先','判定','行'],R.edges.map(e=>[mdCode(procLabel(e.from)),mdCode(procLabel(e.to)),e.how,e.line]))+'\n';
+  const orphan=procs.filter(p=>p.tags.includes('呼び出し元なし')&&!p.tags.includes('マクロ一覧に出る'));
+  s+='### 呼び出し元が見つからないもの（未使用か、セルの式・他ブックから使われている可能性）\n\n'+(orphan.length?orphan.map(p=>'- '+mdCode(procRef(p))).join('\n')+'\n':'（なし）\n')+'\n';
+  s+='## 4. 外部参照のヒント\n\n';
+  const cats=[...new Set(R.hints.map(h=>h.cat))];
+  s+=cats.length?'種類ごとの件数: '+cats.map(c=>c+' '+R.hints.filter(h=>h.cat===c).length+'件').join('、')+'\n\n':'';
+  s+=mdTable(['種類','場所','内容','コード'],R.hints.map(h=>[h.cat,h.module+'.'+h.proc+' '+h.line+'行',mdCode(h.detail),mdCode(h.snippet)]))+'\n';
+  const sheetSet=new Set(R.wbInfo.sheets.map(x=>x.toLowerCase()));
+  s+='## 5. コードに出てくるシート名\n\n'+mdTable(['シート名','このブックにあるか','使っている場所'],[...R.sheetRefs.entries()].map(([n,hs])=>[mdCode(n),!R.wbInfo.sheets.length?'不明':(sheetSet.has(n.toLowerCase())?'あり':'なし'),[...new Set(hs.map(h=>h.module+'.'+h.proc))].join(', ')]))+'\n';
+  s+='## 6. 参照設定（ライブラリ）\n\n'+mdTable(['名前','種類','場所','説明'],R.vba.refs.map(r=>[r.name,r.kind,mdCode(r.path),r.desc]))+'\n';
+  s+='## 7. ボタン・図形・リボンに登録されたマクロ\n\n'+mdTable(['マクロ名','登録先','シート','VBA内にあるか'],R.wbInfo.buttons.map(b=>[mdCode(b.macro),b.how,b.sheet,b.found?'あり':'なし']))+'\n';
+  if(withSrc){
+    s+='## 付録: ソース\n\n> 注意: ソースにはパスワードなどがそのまま含まれている場合があります。\n\n';
+    for(const m of R.mods){ s+='### '+m.name+'\n\n```vb\n'+(m.error?"' 読み出せませんでした: "+m.error:m.lines.join('\n'))+'\n```\n\n'; }
+  }
+  return s;
+}
+function csvField(v){ let s=String(v==null?'':v); if(/^[=+\-@\t\r]/.test(s)) s="'"+s; return '"'+s.replace(/"/g,'""')+'"'; }
+function toCsv(head,rows){ return '\ufeff'+[head,...rows].map(r=>r.map(csvField).join(',')).join('\r\n')+'\r\n'; }
+function buildCsv(R,kind){
+  const procs=R.mods.flatMap(m=>m.procs);
+  if(kind==='modules') return toCsv(['モジュール名','種類','シート名','行数','コード行','コメント行','プロシージャ数','Option Explicit','備考'],R.mods.map(m=>[m.name,m.label,m.tabName||'',m.lineCount,m.codeLines,m.commentLines,m.procs.length,m.error?'':(m.optionExplicit?'あり':'なし'),m.error||'']));
+  if(kind==='procs') return toCsv(['モジュール','モジュール種類','種類','公開','公開(省略)','Static','名前','引数','引数の数','戻り値','開始行','終了行','行数','印','呼び出す先','呼ばれる元','説明'],procs.map(p=>{ const m=R.mods.find(x=>x.name===p.module); return [p.module,m?m.label:'',p.type,p.scope,p.scopeDefault?'省略':'',p.isStatic?'Static':'',p.name,p.params,p.paramList.length,p.ret,p.start,p.end,p.lineCount,p.tags.join(' '),refList(p.calls,' '),refList(p.calledBy,' '),p.comment]; }));
+  if(kind==='calls') return toCsv(['呼び出し元モジュール','呼び出し元','呼び出し先モジュール','呼び出し先','判定','行'],R.edges.map(e=>[e.from.module,procLabel(e.from).slice(e.from.module.length+1),e.to.module,procLabel(e.to).slice(e.to.module.length+1),e.how,e.line]));
+  if(kind==='hints') return toCsv(['種類','モジュール','プロシージャ','行','内容','コード'],R.hints.map(h=>[h.cat,h.module,h.proc,h.line,h.detail,h.snippet]));
+}
+function download(name,text,type){
+  const url=URL.createObjectURL(new Blob([text],{type}));
+  const a=document.createElement('a'); a.href=url; a.download=name; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+}
+function baseName(){ return (state.result?state.result.fileName:'vba').replace(/\.[^.]+$/,''); }
+
+/* ----------------------------- 操作 ----------------------------- */
+async function run(){
+  if(!state.bytes) return;
+  setStatus('読み出し中…（ファイルはこのブラウザの外に出ません）','info');
+  $('#result').style.display='none';
+  try{
+    const R=await analyzeBytes(state.bytes,state.file.name);
+    state.result=R; render(R);
+    const bad=R.mods.filter(m=>m.error).length;
+    setStatus('読み出しました: モジュール '+R.mods.length+'、プロシージャ '+R.mods.reduce((a,m)=>a+m.procs.length,0)+'、外部参照のヒント '+R.hints.length+'件'+(bad?'\n※ '+bad+'個のモジュールはソースを読み出せませんでした（モジュール一覧の備考を見てください）':''),bad?'err':'ok');
+  }catch(e){
+    if(e.kind!=='novba') console.error(e); state.result=null;
+    setStatus((e.kind==='novba'?'':'読み出せませんでした: ')+e.message,'err');
+  }
+}
+async function takeFile(f){
+  if(!f) return;
+  state.file=f; state.bytes=new Uint8Array(await f.arrayBuffer());
+  await run();
+}
+const drop=$('#drop'), fileIn=$('#file');
+drop.addEventListener('click',()=>fileIn.click());
+drop.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); fileIn.click(); } });
+fileIn.addEventListener('change',()=>takeFile(fileIn.files[0]));
+['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{ e.preventDefault(); drop.classList.add('over'); }));
+['dragleave','drop'].forEach(t=>drop.addEventListener(t,e=>{ e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop',e=>takeFile(e.dataTransfer.files[0]));
+window.addEventListener('dragover',e=>e.preventDefault()); window.addEventListener('drop',e=>e.preventDefault());
+$('#enc').addEventListener('change',run);
+$('#filter').addEventListener('input',applyFilter);
+$('#dlMd').addEventListener('click',()=>{ if(state.result) download(baseName()+'_引き継ぎ書.md',buildMarkdown(state.result,$('#withSrc').checked),'text/markdown;charset=utf-8'); });
+document.querySelectorAll('[data-csv]').forEach(b=>b.addEventListener('click',()=>{ if(!state.result) return; const k=b.dataset.csv; const jp={modules:'モジュール',procs:'プロシージャ',calls:'呼び出し関係',hints:'外部参照'}[k]; download(baseName()+'_'+jp+'.csv',buildCsv(state.result,k),'text/csv;charset=utf-8'); }));
+
+// テスト用の入口（画面からは使わない）
+window.__vbaTool={analyzeBytes,buildMarkdown,buildCsv,ovbaDecompress};
+</script>
+</body>
+</html>
