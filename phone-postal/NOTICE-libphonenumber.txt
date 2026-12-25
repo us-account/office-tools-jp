@@ -1,0 +1,8 @@
+rules.json の電話番号の区切り方は、libphonenumber の resources/PhoneNumberMetadata.xml（日本）から取り出した物です。
+
+libphonenumber
+Copyright (C) 2009 The Libphonenumber Authors
+Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
+https://github.com/google/libphonenumber
+
+取り出す時に、国内向けの区切り方（nationalPrefixFormattingRule が $NP$FG の物）だけを残し、空白を詰めています（make_rules.py）。
