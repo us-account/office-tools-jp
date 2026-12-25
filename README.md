@@ -13,6 +13,7 @@ Excelやスプレッドシートの「毎回手でやっている確認・変換
 ✔ MITライセンスで業務に自由に使える  
 | ツール | できること | すぐ使う |
 |---|---|---|
+| [電話番号・郵便番号 そろえ](phone-postal/) | 名簿の電話番号・郵便番号の列を貼ると、全角・ハイフンの種類・括弧・+81 を直して「03-1234-5678」「123-4567」にそろえます（市外局番の長さも自動） | [ブラウザで使う](https://us-account.github.io/office-tools-jp/phone-postal/) |
 | [VBA引き継ぎ書メーカー](vba-handover/) | .xlsm などを入れると、モジュール・プロシージャ・呼び出し関係・外部参照・ボタンの登録を一覧にし、引き継ぎ書（Markdown・CSV）を保存できます。通信なし | [ブラウザで使う](https://us-account.github.io/office-tools-jp/vba-handover/) |
 | [GASの権限・トリガー 一覧チェック](gas-scope-check/) | GASのコードを貼ると、許可画面で聞かれる権限（Gmail全体・ドライブ全体など）と、onEdit・時間トリガーのつまずき（単純トリガーでメール不可・everyMinutes の値・二重登録）を一覧にします | [ブラウザで使う](https://us-account.github.io/office-tools-jp/gas-scope-check/) |
 | [Excelマクロ（VBA）取り出し](vba-extract/) | .xlsm などから、マクロを開かず・実行せずにVBAのコードを全モジュール分取り出します | [ブラウザで使う](https://us-account.github.io/office-tools-jp/vba-extract/) |

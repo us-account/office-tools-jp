@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>電話番号・郵便番号 そろえ（無料）｜全角・ハイフン・括弧をまとめて直す｜Us.Tool</title>
+<meta name="description" content="Excelの名簿の電話番号・郵便番号の列を貼ると、全角数字・いろいろなハイフン・括弧・+81 を直して「03-1234-5678」「123-4567」にそろえます。市外局番の区切りも自動。桁数が合わない番号は「要確認」で出します。どこにも送りません。">
+<meta property="og:title" content="電話番号・郵便番号 そろえ（無料）">
+<meta property="og:description" content="名簿の電話番号と郵便番号の列を貼るだけで、全角やハイフンのばらつきをまとめて直せます。">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://us-account.github.io/office-tools-jp/phone-postal/">
+<meta property="og:image" content="https://us-account.github.io/office-tools-jp/assets/og/phone-postal.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:image" content="https://us-account.github.io/office-tools-jp/assets/og/phone-postal.png">
+<style>
+  :root { --line:#d0d5dd; --ink:#101828; --sub:#475467; }
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, "Hiragino Sans", "Yu Gothic UI", "Meiryo", sans-serif; color: var(--ink); margin: 0; line-height: 1.7; background: #f9fafb; }
+  main { max-width: 920px; margin: 0 auto; padding: 24px 16px 64px; }
+  h1 { font-size: 1.6rem; margin: 0 0 4px; }
+  .lead { color: var(--sub); margin: 0 0 20px; }
+  textarea { width: 100%; height: 200px; font-family: ui-monospace, Consolas, monospace; font-size: 13px; padding: 10px; border: 1px solid var(--line); border-radius: 8px; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin: 10px 0 18px; }
+  button { background: #1d4ed8; color: #fff; border: 0; padding: 10px 20px; border-radius: 8px; font-size: 1rem; cursor: pointer; }
+  button.sub { background: #fff; color: var(--ink); border: 1px solid var(--line); }
+  table { width: 100%; border-collapse: collapse; background: #fff; font-size: 14px; }
+  th, td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; }
+  th { background: #f2f4f7; }
+  td.warn { color: #b54708; }
+  .note { color: var(--sub); font-size: .9rem; }
+  .next-box { background: #eff4ff; border: 1px solid #b2ccff; border-radius: 8px; padding: 12px 16px; margin-top: 16px; }
+  .next-box li { margin: 6px 0; }
+  .life { margin: 8px 0; }
+  .foot { background: #fff; border: 1px solid var(--line); border-radius: 8px; padding: 16px; margin-top: 28px; }
+  a { color: #1d4ed8; }
+  td.ng { color: #b42318; font-weight: 700; } td.diff, td.check { color: #b54708; font-weight: 700; } td.ok { color: #067647; }
+  .sum { font-size: 1.05rem; }
+  .drop { border: 2px dashed #98a2b3; border-radius: 10px; padding: 26px; text-align: center; background: #fff; cursor: pointer; }
+  .drop.on { background: #eff4ff; border-color: #1d4ed8; }
+  .mod { background: #fff; border: 1px solid var(--line); border-radius: 8px; margin: 10px 0; }
+  .mod summary { padding: 8px 12px; cursor: pointer; font-weight: 700; }
+  .mod pre { margin: 0; padding: 12px; background: #0b1220; color: #e5e7eb; overflow: auto; max-height: 360px; font-size: 12.5px; border-radius: 0 0 8px 8px; }
+  td.restricted { color: #b42318; font-weight: 700; } td.normal { color: #344054; } td.narrow { color: #067647; font-weight: 700; }
+  .adv { color: #1d4ed8; font-size: .9rem; }
+  code { background: #f2f4f7; padding: 0 4px; border-radius: 4px; }
+</style>
+</head><body>
+<main>
+  <h1>電話番号・郵便番号 そろえ</h1>
+  <p class="lead">Excelの名簿から<strong>電話番号か郵便番号の列</strong>をコピーして貼ると、全角数字・いろいろなハイフン（ー − ‐）・括弧・空白・+81 を直して、<strong>「03-1234-5678」「090-1234-5678」「123-4567」</strong>の形にそろえます。市外局番の長さ（03・045・0465・04992 など）に合わせて区切ります。結果は行の順番そのままなので、Excelの列に貼り戻せます。入力はこのページの中だけで直し、どこにも送りません。</p>
+
+  <textarea id="src" placeholder="1行に1つずつ（Excelの列をそのままコピー）"></textarea>
+  <div class="row">
+    <label>種類：<select id="mode"><option value="auto">自動（7桁なら郵便番号）</option><option value="phone">電話番号</option><option value="postal">郵便番号</option></select></label>
+    <label><input type="checkbox" id="nosep"> ハイフンを付けない</label>
+    <button id="run">そろえる</button>
+    <button class="sub" id="sample">見本を入れる</button>
+  </div>
+  <div id="result"></div>
+  <div id="next"></div>
+
+  <div class="foot note">
+    電話番号の区切り方は、Google の電話番号ライブラリ <a href="https://github.com/google/libphonenumber">libphonenumber</a>（Apache License 2.0）の日本のデータ（2026年12月25日に取得）を使っています。番号が実際に使われているかや、郵便番号が実在するかは調べません。内線（「内線12」「x12」など）が付いた番号はそのままにします。<br>
+    コマンドで一括処理する版（Python）：<a href="https://github.com/us-account/office-tools-jp/tree/main/phone-postal">GitHub</a>（MITライセンス）。作った人：Us.Tool（note: <a href="https://note.com/smallapplab?utm_source=github&amp;utm_medium=pages&amp;utm_campaign=maker" rel="author">SmallApp Lab</a>）／ <a data-k="p_list__gh_phonepostal_foot" href="https://ustoolstudio.com/tools/products/?utm_source=github&amp;utm_medium=tool&amp;utm_campaign=phonepostal">Us.Toolの商品一覧</a> ／ <a href="../name-dedupe/">取引先・名簿の重複チェッカー</a>（同じ名簿の重複も調べる） ／ <a href="../">ほかの無料ツール</a>
+  </div>
+</main>
+<script src="../assets/hit.js?v=20261225"></script>
+<script src="../assets/products.js?v=20261225"></script>
+<script src="fix.js?v=20261225"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const LABEL = { ok: "そのまま", fixed: "直した", check: "要確認", empty: "" };
+let R = null;
+const SAMPLE = "０３－１２３４－５６７８\n0312345678\n06(6123)4567\n090 1234 5678\n+81 90-1234-5678\n0120123456\n0465-12-3456\n04992-1-2345\n〒１００ー０００１\n1000001\n045-123-456\n03-1234-5678 内線12\n312345678";
+async function run() {
+  R = R || await (await fetch("rules.json?v=20261225")).json();
+  const rows = PhonePostal.fixAll($("src").value, $("mode").value, R, $("nosep").checked ? "" : "-");
+  const fixed = rows.filter(r => r.status === "fixed").length, chk = rows.filter(r => r.status === "check").length;
+  let h = `<p class="sum">${rows.filter(r => r.status !== "empty").length} 件のうち、直した ${fixed} 件・要確認 ${chk} 件</p>`;
+  h += `<div class="row"><button id="copy">直した列をコピー（Excelに貼り戻せます）</button></div>`;
+  h += "<table><tr><th>行</th><th>元</th><th>直した後</th><th>判定</th></tr>" + rows.filter(r => r.status !== "empty").map(r => `<tr><td>${r.line}</td><td>${esc(r.raw)}</td><td>${esc(r.out)}</td><td class="${r.status === "check" ? "check" : r.status === "fixed" ? "ok" : ""}">${LABEL[r.status]}${r.note ? "：" + esc(r.note) : ""}</td></tr>`).join("") + "</table>";
+  $("result").innerHTML = h;
+  $("copy").onclick = () => { navigator.clipboard.writeText(rows.map(r => r.out).join("\n")); $("copy").textContent = "コピーしました"; };
+  UsToolProducts.render($("next"), "phonepostal", ["cn_4462066", "booth_gmail"], "名簿を整えたあと、照合やメールも楽にしたいなら");
+}
+$("run").onclick = run;
+$("sample").onclick = () => { $("src").value = SAMPLE; run(); };
+</script>
+</body>
+</html>
